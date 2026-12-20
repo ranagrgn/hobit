@@ -1,0 +1,423 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/app_colors.dart';
+import '../../core/app_dates.dart';
+import '../../data/repositories/habit_repository.dart';
+import '../../data/repositories/settings_repository.dart';
+import '../../models/habit.dart';
+import '../../viewmodels/add_habit_viewmodel.dart';
+import '../widgets/common.dart';
+
+/// Opens the two-step "New habit" flow (or edits [existing]).
+Future<void> openAddHabit(BuildContext context, {Habit? existing}) async {
+  final repo = context.read<HabitRepository>();
+  final settings = context.read<SettingsRepository>();
+  final uid = repo.uid;
+  final defaultTime = uid == null ? '20:00' : await settings.defaultReminderTime(uid);
+  if (!context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ChangeNotifierProvider(
+        create: (_) => AddHabitViewModel(repo, existing: existing, defaultReminder: defaultTime),
+        child: const AddHabitView(),
+      ),
+    ),
+  );
+}
+
+class AddHabitView extends StatelessWidget {
+  const AddHabitView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<AddHabitViewModel>();
+    return PopScope(
+      canPop: vm.step == 1,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) vm.back();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0.05, 0), end: Offset.zero).animate(anim),
+                child: child,
+              ),
+            ),
+            child: vm.step == 1
+                ? const _StepOne(key: ValueKey(1))
+                : const _StepTwo(key: ValueKey(2)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StepIndicator extends StatelessWidget {
+  const _StepIndicator({required this.step});
+
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Step $step of 2',
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var i = 1; i <= 2; i++) ...[
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: i <= step ? AppColors.primary : AppColors.secondary,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              if (i == 1) const SizedBox(width: 6),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Step 1 – habit name + start date
+// ---------------------------------------------------------------------------
+
+class _StepOne extends StatefulWidget {
+  const _StepOne({super.key});
+
+  @override
+  State<_StepOne> createState() => _StepOneState();
+}
+
+class _StepOneState extends State<_StepOne> {
+  late final TextEditingController _title;
+
+  @override
+  void initState() {
+    super.initState();
+    _title = TextEditingController(text: context.read<AddHabitViewModel>().title);
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<AddHabitViewModel>();
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            children: [
+              ScreenHeader(
+                title: vm.isEditing ? 'Edit habit.' : 'Make it a habit.',
+                subtitle: 'Start small. Make it yours.',
+                onBack: () => Navigator.of(context).maybePop(),
+              ),
+              const SizedBox(height: 16),
+              const _StepIndicator(step: 1),
+              const SizedBox(height: 24),
+              const FieldLabel('Habit name'),
+              TextField(
+                controller: _title,
+                autofocus: !vm.isEditing,
+                maxLength: 40,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                onChanged: vm.setTitle,
+                onSubmitted: (_) => vm.next(),
+                decoration: InputDecoration(
+                  hintText: 'e.g. Evening walk',
+                  errorText: vm.titleError,
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 20),
+              const FieldLabel('Start date'),
+              AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: CalendarDatePicker(
+                  initialDate: vm.startDate,
+                  firstDate: vm.firstSelectableDate,
+                  lastDate: AppDates.addDays(AppDates.today(), 365),
+                  onDateChanged: vm.setStartDate,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Starts ${AppDates.longDate(vm.startDate)}',
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: PrimaryButton(
+            label: 'Continue',
+            trailing: Icons.arrow_forward,
+            onPressed: () {
+              FocusScope.of(context).unfocus();
+              vm.next();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Step 2 – frequency + reminder time
+// ---------------------------------------------------------------------------
+
+class _StepTwo extends StatelessWidget {
+  const _StepTwo({super.key});
+
+  Future<void> _pickTime(BuildContext context, AddHabitViewModel vm) async {
+    final t = await showTimePicker(context: context, initialTime: vm.reminderTime);
+    if (t != null) vm.setReminderTime(t);
+  }
+
+  Future<void> _save(BuildContext context, AddHabitViewModel vm) async {
+    final ok = await vm.save();
+    if (!ok || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(vm.isEditing ? 'Habit updated' : 'Habit saved. You got this!')),
+    );
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<AddHabitViewModel>();
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            children: [
+              ScreenHeader(
+                title: 'Find your rhythm.',
+                subtitle: '“${vm.title.trim()}” · from ${AppDates.shortDate(vm.startDate)}',
+                onBack: vm.back,
+              ),
+              const SizedBox(height: 16),
+              const _StepIndicator(step: 2),
+              const SizedBox(height: 24),
+              const FieldLabel('Schedule'),
+              AppCard(
+                padding: const EdgeInsets.all(6),
+                child: Row(
+                  children: [
+                    for (final (type, label) in [
+                      (ScheduleType.everyDay, 'Every day'),
+                      (ScheduleType.weekdays, 'Weekdays'),
+                      (ScheduleType.custom, 'Custom'),
+                    ])
+                      Expanded(
+                        child: _Segment(
+                          label: label,
+                          selected: vm.scheduleType == type,
+                          onTap: () => vm.setScheduleType(type),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (var wd = 1; wd <= 7; wd++)
+                    _DayChip(
+                      label: AppDates.weekdayShort[wd - 1],
+                      fullLabel: AppDates.weekdayLong[wd - 1],
+                      selected: vm.days.contains(wd),
+                      onTap: () => vm.toggleDay(wd),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                vm.daysError ?? vm.daysPerWeekLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: vm.daysError != null ? AppColors.error : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 22),
+              const FieldLabel('Reminder'),
+              AppCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: vm.reminderEnabled ? () => _pickTime(context, vm) : null,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Daily reminder',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Text(
+                                  vm.reminderLabel,
+                                  style: TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                    color: vm.reminderEnabled
+                                        ? AppColors.primary
+                                        : AppColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                if (vm.reminderEnabled)
+                                  const Icon(Icons.edit_outlined, size: 16, color: AppColors.textSecondary),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      value: vm.reminderEnabled,
+                      onChanged: vm.setReminderEnabled,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'A gentle nudge to keep your promise to yourself.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+          child: PrimaryButton(
+            label: vm.isEditing ? 'Save changes' : 'Save habit',
+            loading: vm.isSaving,
+            onPressed: () => _save(context, vm),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(bottom: 14),
+          child: Text(
+            'Consistency starts with one small step.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Segment extends StatelessWidget {
+  const _Segment({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DayChip extends StatelessWidget {
+  const _DayChip({
+    required this.label,
+    required this.fullLabel,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String fullLabel;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: fullLabel,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 42,
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: selected ? AppColors.primary : AppColors.secondary,
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

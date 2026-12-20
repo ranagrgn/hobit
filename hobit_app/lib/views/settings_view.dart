@@ -1,0 +1,250 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../core/app_colors.dart';
+import '../viewmodels/settings_viewmodel.dart';
+import 'widgets/common.dart';
+
+class SettingsView extends StatelessWidget {
+  const SettingsView({super.key, required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<SettingsViewModel>();
+    final user = vm.user;
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        children: [
+          ScreenHeader(
+            title: 'Your space.',
+            subtitle: 'A routine that works for you.',
+            onBack: onBack,
+          ),
+          const SizedBox(height: 20),
+          AppCard(
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppColors.secondary,
+                  child: Text(
+                    (user?.name.isNotEmpty ?? false) ? user!.name[0].toUpperCase() : '?',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user?.name ?? '',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        user?.email ?? '',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SectionLabel('Notifications'),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Column(
+              children: [
+                _SwitchRow(
+                  title: 'Daily reminders',
+                  subtitle: 'A nudge for your daily habits',
+                  value: vm.dailyReminders,
+                  onChanged: vm.setDailyReminders,
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                _TapRow(
+                  title: 'Default reminder time',
+                  value: vm.reminderTimeLabel,
+                  onTap: () async {
+                    final t = await showTimePicker(context: context, initialTime: vm.reminderTime);
+                    if (t != null) await vm.setReminderTime(t);
+                  },
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                _SwitchRow(
+                  title: 'Weekly summary',
+                  subtitle: 'Your week, at a glance (Sundays 8 PM)',
+                  value: vm.weeklySummary,
+                  onChanged: vm.setWeeklySummary,
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                _TapRow(
+                  title: 'Send a test notification',
+                  value: '',
+                  icon: Icons.notifications_active_outlined,
+                  onTap: () async {
+                    await vm.sendTestNotification();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Test notification sent')),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SectionLabel('Sync'),
+          AppCard(
+            child: Row(
+              children: [
+                Icon(
+                  vm.syncError == null ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(vm.syncStatus, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(
+                        vm.syncError ??
+                            (vm.pendingChanges == 0
+                                ? 'Everything is backed up to the cloud.'
+                                : '${vm.pendingChanges} change(s) waiting to upload.'),
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: vm.isSyncing ? null : vm.syncNow,
+                  child: const Text('Sync now'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const AppCard(
+            color: AppColors.sage,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'A little peace and quiet.',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
+                ),
+                SizedBox(height: 6),
+                Text('Your habits. Your pace. No pressure.', style: TextStyle(fontSize: 13)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('Log out?'),
+                  content: const Text('Reminders on this phone will be turned off until you log in again.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Log out')),
+                  ],
+                ),
+              );
+              if (ok ?? false) await vm.signOut();
+            },
+            icon: const Icon(Icons.logout),
+            label: const Text('Log out'),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'hobit / Version 1.0',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TapRow extends StatelessWidget {
+  const _TapRow({required this.title, required this.value, required this.onTap, this.icon});
+
+  final String title;
+  final String value;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+            ),
+            if (value.isNotEmpty)
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary)),
+            if (icon != null) Icon(icon, size: 20, color: AppColors.primary),
+          ],
+        ),
+      ),
+    );
+  }
+}

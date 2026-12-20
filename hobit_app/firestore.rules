@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// hobit – Cloud Firestore security rules
+// Every user can only read and write their own documents.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /habits/{habitId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.ownerId == userId
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 60
+          && request.resource.data.repeatDays is list
+          && request.resource.data.updatedAt is int;
+      }
+
+      match /completions/{completionId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.ownerId == userId
+          && request.resource.data.habitId is string
+          && request.resource.data.localDate is string
+          && completionId == request.resource.data.habitId + '_' + request.resource.data.localDate;
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

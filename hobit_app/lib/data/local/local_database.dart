@@ -1,0 +1,139 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../../models/completion.dart';
+import '../../models/habit.dart';
+
+/// On-device SQLite storage. The app reads everything from here, so the daily
+/// checklist works without an internet connection.
+class LocalDatabase {
+  Database? _db;
+
+  Database get _database {
+    final db = _db;
+    if (db == null) {
+      throw StateError('LocalDatabase.open() must be called first');
+    }
+    return db;
+  }
+
+  Future<void> open() async {
+    final dir = await getDatabasesPath();
+    _db = await openDatabase(
+      p.join(dir, 'hobit.db'),
+      version: 1,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE habits (
+            id TEXT PRIMARY KEY,
+            owner_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            category TEXT,
+            target_value INTEGER NOT NULL DEFAULT 1,
+            repeat_days TEXT NOT NULL,
+            reminder_time TEXT,
+            reminder_enabled INTEGER NOT NULL DEFAULT 0,
+            start_date TEXT NOT NULL,
+            updated_at INTEGER NOT NULL,
+            is_archived INTEGER NOT NULL DEFAULT 0,
+            pending_sync INTEGER NOT NULL DEFAULT 1
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE completions (
+            id TEXT PRIMARY KEY,
+            habit_id TEXT NOT NULL,
+            owner_id TEXT NOT NULL,
+            local_date TEXT NOT NULL,
+            achieved_value INTEGER NOT NULL DEFAULT 1,
+            completed_at INTEGER NOT NULL,
+            is_deleted INTEGER NOT NULL DEFAULT 0,
+            updated_at INTEGER NOT NULL,
+            pending_sync INTEGER NOT NULL DEFAULT 1
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE settings (
+            owner_id TEXT NOT NULL,
+            key TEXT NOT NULL,
+            value TEXT,
+            PRIMARY KEY (owner_id, key)
+          )
+        ''');
+        await db.execute(
+            'CREATE INDEX idx_habits_owner ON habits(owner_id)');
+        await db.execute(
+            'CREATE INDEX idx_completions_owner ON completions(owner_id, local_date)');
+      },
+    );
+  }
+
+  // ---------- Habits ----------
+
+  Future<List<Habit>> habits(String ownerId) async {
+    final rows = await _database.query(
+      'habits',
+      where: 'owner_id = ?',
+      whereArgs: [ownerId],
+      orderBy: 'title COLLATE NOCASE',
+    );
+    return rows.map(Habit.fromDb).toList();
+  }
+
+  Future<void> upsertHabit(Habit habit) => _database.insert(
+        'habits',
+        habit.toDb(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+  Future<void> setHabitSynced(String id, int updatedAt) => _database.update(
+        'habits',
+        {'pending_sync': 0},
+        where: 'id = ? AND updated_at = ?',
+        whereArgs: [id, updatedAt],
+      );
+
+  // ---------- Completions ----------
+
+  Future<List<Completion>> completions(String ownerId) async {
+    final rows = await _database.query(
+      'completions',
+      where: 'owner_id = ?',
+      whereArgs: [ownerId],
+    );
+    return rows.map(Completion.fromDb).toList();
+  }
+
+  Future<void> upsertCompletion(Completion c) => _database.insert(
+        'completions',
+        c.toDb(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+  Future<void> setCompletionSynced(String id, int updatedAt) => _database.update(
+        'completions',
+        {'pending_sync': 0},
+        where: 'id = ? AND updated_at = ?',
+        whereArgs: [id, updatedAt],
+      );
+
+  // ---------- Settings (key/value per user) ----------
+
+  Future<String?> getSetting(String ownerId, String key) async {
+    final rows = await _database.query(
+      'settings',
+      where: 'owner_id = ? AND key = ?',
+      whereArgs: [ownerId, key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
+  }
+
+  Future<void> setSetting(String ownerId, String key, String? value) =>
+      _database.insert(
+        'settings',
+        {'owner_id': ownerId, 'key': key, 'value': value},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+}

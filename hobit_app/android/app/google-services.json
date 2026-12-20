@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "978342153550",
+    "project_id": "hobit-5ada2",
+    "storage_bucket": "hobit-5ada2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:978342153550:android:270792d458bbe0393c221f",
+        "android_client_info": {
+          "package_name": "com.hobit.hobit"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "978342153550-lo6mj1tssmvrf3r07n17c6ndhs9dcpjs.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYj4blO1DrPlSA4Qvi794wPvlppFwIhFk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "978342153550-lo6mj1tssmvrf3r07n17c6ndhs9dcpjs.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

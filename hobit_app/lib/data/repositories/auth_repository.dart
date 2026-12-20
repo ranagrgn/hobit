@@ -1,0 +1,53 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../models/app_user.dart';
+
+/// Wraps Firebase Authentication (email/password + Google).
+class AuthRepository {
+  AuthRepository([FirebaseAuth? auth]) : _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseAuth _auth;
+
+  Stream<AppUser?> authStateChanges() =>
+      _auth.authStateChanges().map(_toAppUser);
+
+  AppUser? get currentUser => _toAppUser(_auth.currentUser);
+
+  Future<void> signIn({required String email, required String password}) =>
+      _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
+
+  Future<void> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final cred = await _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    await cred.user?.updateDisplayName(name.trim());
+    await cred.user?.reload();
+  }
+
+  /// Google sign-in through Firebase's own provider flow, so no extra
+  /// google_sign_in package is needed. On Android the SHA-1 key of the app
+  /// must be added in the Firebase console (see KURULUM.md).
+  Future<void> signInWithGoogle() async {
+    final provider = GoogleAuthProvider()..addScope('email');
+    if (kIsWeb) {
+      await _auth.signInWithPopup(provider);
+    } else {
+      await _auth.signInWithProvider(provider);
+    }
+  }
+
+  Future<void> sendPasswordReset(String email) =>
+      _auth.sendPasswordResetEmail(email: email.trim());
+
+  Future<void> signOut() => _auth.signOut();
+
+  AppUser? _toAppUser(User? u) => u == null
+      ? null
+      : AppUser(uid: u.uid, email: u.email ?? '', displayName: u.displayName);
+}

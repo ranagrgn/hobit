@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../data/repositories/auth_repository.dart';
+import '../data/repositories/habit_repository.dart';
+import '../data/repositories/settings_repository.dart';
+import '../services/notification_service.dart';
+import '../viewmodels/calendar_viewmodel.dart';
+import '../viewmodels/home_viewmodel.dart';
+import '../viewmodels/progress_viewmodel.dart';
+import '../viewmodels/settings_viewmodel.dart';
+import 'calendar_view.dart';
+import 'home_view.dart';
+import 'progress_view.dart';
+import 'settings_view.dart';
+import 'widgets/bottom_nav.dart';
+
+/// Signed-in area with the bottom navigation bar.
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _index = 0;
+
+  void _goHome() => setState(() => _index = 0);
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = context.read<HabitRepository>();
+
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => HomeViewModel(repo)),
+        ChangeNotifierProvider(create: (_) => CalendarViewModel(repo)),
+        ChangeNotifierProvider(create: (_) => ProgressViewModel(repo)),
+        ChangeNotifierProvider(
+          create: (c) => SettingsViewModel(
+            auth: c.read<AuthRepository>(),
+            habits: repo,
+            settings: c.read<SettingsRepository>(),
+            notifications: c.read<NotificationService>(),
+          ),
+        ),
+      ],
+      child: PopScope(
+        canPop: _index == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _goHome();
+        },
+        child: Scaffold(
+          body: IndexedStack(
+            index: _index,
+            children: [
+              const HomeView(),
+              CalendarView(onBack: _goHome),
+              ProgressView(onBack: _goHome),
+              SettingsView(onBack: _goHome),
+            ],
+          ),
+          bottomNavigationBar: HobitBottomNav(
+            index: _index,
+            onChanged: (i) => setState(() => _index = i),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,100 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../core/app_colors.dart';
+import '../data/remote/firestore_service.dart';
+import '../data/repositories/auth_repository.dart';
+import '../data/repositories/habit_repository.dart';
+import '../models/app_user.dart';
+import '../services/notification_service.dart';
+import 'login_view.dart';
+import 'main_shell.dart';
+
+/// Shows the Login screen or the signed-in app, and opens the user's local
+/// data + starts synchronisation after sign-in.
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  StreamSubscription<AppUser?>? _sub;
+  AppUser? _user;
+  bool _checking = true;
+  bool _opening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = context.read<AuthRepository>().authStateChanges().listen(_onAuthChanged);
+  }
+
+  Future<void> _onAuthChanged(AppUser? user) async {
+    final repo = context.read<HabitRepository>();
+    if (user == null) {
+      await repo.closeSession();
+      if (!mounted) return;
+      setState(() {
+        _user = null;
+        _checking = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _user = user;
+      _checking = false;
+      _opening = true;
+    });
+    final notifications = context.read<NotificationService>();
+    final remote = context.read<FirestoreService>();
+    await repo.openForUser(user.uid);
+    unawaited(remote.upsertUserProfile(user).catchError((Object _) {}));
+    unawaited(notifications.requestPermission());
+    if (mounted) setState(() => _opening = false);
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_checking || _opening) return const _Splash();
+    if (_user == null) return const LoginView();
+    return MainShell(key: ValueKey(_user!.uid));
+  }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'hobit',
+              style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: AppColors.primary),
+            ),
+            SizedBox(height: 16),
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.primary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

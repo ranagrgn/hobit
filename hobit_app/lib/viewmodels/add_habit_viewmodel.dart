@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+
+import '../core/app_dates.dart';
+import '../data/repositories/habit_repository.dart';
+import '../models/habit.dart';
+
+enum ScheduleType { everyDay, weekdays, custom }
+
+/// Two-step habit creation (Design Justification 1.4):
+///   Step 1 – habit name + start date
+///   Step 2 – repetition frequency + reminder time
+/// The same ViewModel is used to edit an existing habit.
+class AddHabitViewModel extends ChangeNotifier {
+  AddHabitViewModel(this._repo, {Habit? existing, String defaultReminder = '20:00'})
+      : _existing = existing {
+    final e = existing;
+    if (e != null) {
+      _title = e.title;
+      _startDate = e.startDate;
+      _days = {...e.repeatDays};
+      _reminderEnabled = e.reminderEnabled;
+      _reminderTime = _parse(e.reminderTime ?? defaultReminder);
+      _scheduleType = _typeFor(_days);
+    } else {
+      _reminderTime = _parse(defaultReminder);
+    }
+  }
+
+  final HabitRepository _repo;
+  final Habit? _existing;
+
+  int _step = 1;
+  String _title = '';
+  DateTime _startDate = AppDates.today();
+  ScheduleType _scheduleType = ScheduleType.everyDay;
+  Set<int> _days = {1, 2, 3, 4, 5, 6, 7};
+  bool _reminderEnabled = true;
+  late TimeOfDay _reminderTime;
+  bool _saving = false;
+  String? _titleError;
+  String? _daysError;
+
+  bool get isEditing => _existing != null;
+  int get step => _step;
+  String get title => _title;
+  DateTime get startDate => _startDate;
+  ScheduleType get scheduleType => _scheduleType;
+  Set<int> get days => _days;
+  bool get reminderEnabled => _reminderEnabled;
+  TimeOfDay get reminderTime => _reminderTime;
+  bool get isSaving => _saving;
+  String? get titleError => _titleError;
+  String? get daysError => _daysError;
+
+  /// Earliest selectable start date.
+  DateTime get firstSelectableDate {
+    final today = AppDates.today();
+    final e = _existing;
+    if (e != null && e.startDate.isBefore(today)) return e.startDate;
+    return today;
+  }
+
+  String get reminderLabel =>
+      AppDates.formatTime(AppDates.timeKey(_reminderTime.hour, _reminderTime.minute));
+
+  String get daysPerWeekLabel =>
+      _days.length == 1 ? '1 day a week' : '${_days.length} days a week';
+
+  // ---------- Step 1 ----------
+
+  void setTitle(String value) {
+    _title = value;
+    if (_titleError != null) {
+      _titleError = null;
+      notifyListeners();
+    }
+  }
+
+  void setStartDate(DateTime d) {
+    _startDate = AppDates.dateOnly(d);
+    notifyListeners();
+  }
+
+  /// Returns true if Step 1 is valid and moves to Step 2.
+  bool next() {
+    final t = _title.trim();
+    if (t.isEmpty) {
+      _titleError = 'Give your habit a name';
+    } else if (t.length > 40) {
+      _titleError = 'Keep it short (max 40 characters)';
+    } else {
+      _titleError = null;
+    }
+    if (_titleError != null) {
+      notifyListeners();
+      return false;
+    }
+    _step = 2;
+    notifyListeners();
+    return true;
+  }
+
+  void back() {
+    _step = 1;
+    notifyListeners();
+  }
+
+  // ---------- Step 2 ----------
+
+  void setScheduleType(ScheduleType type) {
+    _scheduleType = type;
+    switch (type) {
+      case ScheduleType.everyDay:
+        _days = {1, 2, 3, 4, 5, 6, 7};
+      case ScheduleType.weekdays:
+        _days = {1, 2, 3, 4, 5};
+      case ScheduleType.custom:
+        break; // keep current selection
+    }
+    _daysError = null;
+    notifyListeners();
+  }
+
+  void toggleDay(int weekday) {
+    final next = {..._days};
+    if (!next.remove(weekday)) next.add(weekday);
+    _days = next;
+    _scheduleType = _typeFor(next);
+    _daysError = null;
+    notifyListeners();
+  }
+
+  void setReminderEnabled(bool v) {
+    _reminderEnabled = v;
+    notifyListeners();
+  }
+
+  void setReminderTime(TimeOfDay t) {
+    _reminderTime = t;
+    notifyListeners();
+  }
+
+  Future<bool> save() async {
+    if (_days.isEmpty) {
+      _daysError = 'Choose at least one day';
+      notifyListeners();
+      return false;
+    }
+    _saving = true;
+    notifyListeners();
+    try {
+      final sortedDays = _days.toList()..sort();
+      final reminder = AppDates.timeKey(_reminderTime.hour, _reminderTime.minute);
+      final e = _existing;
+      final habit = e == null
+          ? Habit(
+              id: _repo.newHabitId(),
+              ownerId: _repo.uid ?? '',
+              title: _title.trim(),
+              repeatDays: sortedDays,
+              reminderTime: reminder,
+              reminderEnabled: _reminderEnabled,
+              startDate: _startDate,
+              updatedAt: DateTime.now().millisecondsSinceEpoch,
+            )
+          : e.copyWith(
+              title: _title.trim(),
+              repeatDays: sortedDays,
+              reminderTime: reminder,
+              reminderEnabled: _reminderEnabled,
+              startDate: _startDate,
+            );
+      await _repo.saveHabit(habit);
+      return true;
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
+  }
+
+  static ScheduleType _typeFor(Set<int> days) {
+    if (days.length == 7) return ScheduleType.everyDay;
+    if (days.length == 5 && days.every((d) => d <= 5)) return ScheduleType.weekdays;
+    return ScheduleType.custom;
+  }
+
+  static TimeOfDay _parse(String hhmm) {
+    final p = hhmm.split(':');
+    return TimeOfDay(hour: int.parse(p[0]), minute: int.parse(p[1]));
+  }
+}
