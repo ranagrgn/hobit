@@ -82,6 +82,47 @@ class ProgressView extends StatelessWidget {
               Expanded(child: _StatCard(value: vm.dayLabel(vm.bestStreak), label: 'Best streak')),
             ],
           ),
+          if (vm.duos.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const SectionLabel('Duo streaks'),
+            for (final d in vm.duos) ...[
+              AppCard(
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppColors.secondary,
+                      child: Icon(Icons.group_outlined, size: 18, color: AppColors.primary),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(d.title,
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 2),
+                          Text(
+                            'with ${d.friend}${d.friendToday ? ' · checked in today' : ''}',
+                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      vm.dayLabel(d.streak),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
           const SizedBox(height: 14),
           AppCard(
             color: AppColors.sage,

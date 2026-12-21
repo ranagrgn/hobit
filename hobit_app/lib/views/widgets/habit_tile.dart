@@ -12,6 +12,7 @@ class HabitTile extends StatelessWidget {
     required this.onToggle,
     this.onLongPress,
     this.enabled = true,
+    this.duoText,
   });
 
   final Habit habit;
@@ -20,12 +21,15 @@ class HabitTile extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool enabled;
 
+  /// Shared streak line, e.g. "With Leyla · 4 days duo streak".
+  final String? duoText;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       checked: done,
       enabled: enabled,
-      label: '${habit.title}, ${habit.subtitle}',
+      label: '${habit.title}, ${HabitPriority.label(habit.priority)} priority, ${habit.subtitle}${duoText == null ? '' : ', $duoText'}',
       hint: done ? 'Double tap to mark as not done' : 'Double tap to mark as done',
       child: Material(
         color: AppColors.card,
@@ -60,21 +64,49 @@ class HabitTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        habit.title,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                          decoration: done ? TextDecoration.lineThrough : null,
-                          decorationColor: AppColors.textSecondary,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              habit.title,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                                decoration: done ? TextDecoration.lineThrough : null,
+                                decorationColor: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _PriorityChip(priority: habit.priority),
+                        ],
                       ),
                       const SizedBox(height: 3),
                       Text(
                         habit.subtitle,
                         style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                       ),
+                      if (duoText != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(Icons.group_outlined, size: 14, color: AppColors.primary),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                duoText!,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -87,6 +119,37 @@ class HabitTile extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PriorityChip extends StatelessWidget {
+  const _PriorityChip({required this.priority});
+
+  final int priority;
+
+  @override
+  Widget build(BuildContext context) {
+    final high = priority == HabitPriority.high;
+    final low = priority == HabitPriority.low;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: high ? AppColors.primary : AppColors.secondary,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        HabitPriority.label(priority),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: high
+              ? Colors.white
+              : low
+                  ? AppColors.textSecondary
+                  : AppColors.primary,
         ),
       ),
     );

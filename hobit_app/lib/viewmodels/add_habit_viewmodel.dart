@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_dates.dart';
+import '../data/remote/buddy_service.dart';
+import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../models/habit.dart';
 
@@ -11,8 +13,12 @@ enum ScheduleType { everyDay, weekdays, custom }
 ///   Step 2 – repetition frequency + reminder time
 /// The same ViewModel is used to edit an existing habit.
 class AddHabitViewModel extends ChangeNotifier {
-  AddHabitViewModel(this._repo, {Habit? existing, String defaultReminder = '20:00'})
-      : _existing = existing {
+  AddHabitViewModel(
+    this._repo,
+    this._buddies, {
+    Habit? existing,
+    String defaultReminder = '20:00',
+  }) : _existing = existing {
     final e = existing;
     if (e != null) {
       _title = e.title;
@@ -21,12 +27,14 @@ class AddHabitViewModel extends ChangeNotifier {
       _reminderEnabled = e.reminderEnabled;
       _reminderTime = _parse(e.reminderTime ?? defaultReminder);
       _scheduleType = _typeFor(_days);
+      _priority = e.priority;
     } else {
       _reminderTime = _parse(defaultReminder);
     }
   }
 
   final HabitRepository _repo;
+  final BuddyRepository _buddies;
   final Habit? _existing;
 
   int _step = 1;
@@ -39,6 +47,9 @@ class AddHabitViewModel extends ChangeNotifier {
   bool _saving = false;
   String? _titleError;
   String? _daysError;
+  int _priority = HabitPriority.medium;
+  String _friendEmail = '';
+  String? _friendError;
 
   bool get isEditing => _existing != null;
   int get step => _step;
@@ -51,6 +62,11 @@ class AddHabitViewModel extends ChangeNotifier {
   bool get isSaving => _saving;
   String? get titleError => _titleError;
   String? get daysError => _daysError;
+  int get priority => _priority;
+  String? get friendError => _friendError;
+
+  /// A duo streak can only be started when creating a habit.
+  bool get canInviteFriend => _existing == null;
 
   /// Earliest selectable start date.
   DateTime get firstSelectableDate {
@@ -74,6 +90,11 @@ class AddHabitViewModel extends ChangeNotifier {
       _titleError = null;
       notifyListeners();
     }
+  }
+
+  void setPriority(int p) {
+    _priority = p;
+    notifyListeners();
   }
 
   void setStartDate(DateTime d) {
@@ -130,6 +151,14 @@ class AddHabitViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setFriendEmail(String v) {
+    _friendEmail = v;
+    if (_friendError != null) {
+      _friendError = null;
+      notifyListeners();
+    }
+  }
+
   void setReminderEnabled(bool v) {
     _reminderEnabled = v;
     notifyListeners();
@@ -152,6 +181,24 @@ class AddHabitViewModel extends ChangeNotifier {
       final sortedDays = _days.toList()..sort();
       final reminder = AppDates.timeKey(_reminderTime.hour, _reminderTime.minute);
       final e = _existing;
+
+      // Optional duo streak: validate the friend and send the invite first,
+      // so we never save a habit that points to a missing invitation.
+      String? buddyId;
+      final friend = _friendEmail.trim();
+      if (e == null && friend.isNotEmpty) {
+        try {
+          buddyId = await _buddies.invite(
+            friendEmail: friend,
+            habitTitle: _title.trim(),
+            repeatDays: sortedDays,
+          );
+        } on BuddyException catch (err) {
+          _friendError = err.message;
+          return false;
+        }
+      }
+
       final habit = e == null
           ? Habit(
               id: _repo.newHabitId(),
@@ -162,6 +209,8 @@ class AddHabitViewModel extends ChangeNotifier {
               reminderEnabled: _reminderEnabled,
               startDate: _startDate,
               updatedAt: DateTime.now().millisecondsSinceEpoch,
+              priority: _priority,
+              buddyId: buddyId,
             )
           : e.copyWith(
               title: _title.trim(),
@@ -169,6 +218,7 @@ class AddHabitViewModel extends ChangeNotifier {
               reminderTime: reminder,
               reminderEnabled: _reminderEnabled,
               startDate: _startDate,
+              priority: _priority,
             );
       await _repo.saveHabit(habit);
       return true;

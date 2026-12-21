@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/app_dates.dart';
 import '../../core/habit_stats.dart';
+import '../../models/buddy.dart';
 import '../../models/completion.dart';
 import '../../models/habit.dart';
 import '../../services/notification_service.dart';
 import '../local/local_database.dart';
 import '../remote/firestore_service.dart';
+import 'buddy_repository.dart';
 import 'settings_repository.dart';
 
 /// Single source of truth for habits and completions.
@@ -25,12 +27,14 @@ class HabitRepository extends ChangeNotifier {
     required this._remote,
     required this._notifications,
     required this._settings,
+    required this._buddies,
   });
 
   final LocalDatabase _local;
   final FirestoreService _remote;
   final NotificationService _notifications;
   final SettingsRepository _settings;
+  final BuddyRepository _buddies;
 
   static const _networkTimeout = Duration(seconds: 8);
 
@@ -47,9 +51,8 @@ class HabitRepository extends ChangeNotifier {
   String? get syncError => _syncError;
   DateTime? get lastSyncedAt => _lastSyncedAt;
 
-  /// Active (not archived) habits.
-  List<Habit> get habits =>
-      List.unmodifiable(_habits.where((h) => !h.isArchived));
+  /// Active (not archived, not deleted) habits.
+  List<Habit> get habits => List.unmodifiable(_habits.where((h) => h.isActive));
 
   int get pendingChanges =>
       _habits.where((h) => h.pendingSync).length +
@@ -113,6 +116,27 @@ class HabitRepository extends ChangeNotifier {
     await _notifications.cancelHabit(habit.id);
   }
 
+  /// Soft-deletes the habit (synchronised like any other change) and cancels
+  /// its reminders. A shared duo streak is ended for both friends.
+  Future<void> deleteHabit(Habit habit) async {
+    await saveHabit(habit.copyWith(isDeleted: true));
+    await _notifications.cancelHabit(habit.id);
+    final buddyId = habit.buddyId;
+    if (buddyId != null) {
+      unawaited(_buddies.leave(buddyId).catchError((Object _) {}));
+    }
+  }
+
+  /// Undo for [deleteHabit] (used by the snackbar).
+  Future<void> restoreHabit(Habit habit) async {
+    await saveHabit(habit.copyWith(isDeleted: false));
+    final buddyId = habit.buddyId;
+    if (buddyId != null) {
+      unawaited(_buddies.accept(_buddies.byId(buddyId) ?? _placeholderBuddy(buddyId))
+          .catchError((Object _) {}));
+    }
+  }
+
   Future<void> toggleCompletion(Habit habit, DateTime day) async {
     final uid = _requireUid();
     final d = AppDates.dateOnly(day);
@@ -144,6 +168,13 @@ class HabitRepository extends ChangeNotifier {
     notifyListeners();
     await _local.upsertCompletion(next);
     unawaited(_pushPendingSafely());
+
+    final buddyId = habit.buddyId;
+    if (buddyId != null) {
+      unawaited(_buddies.checkIn(buddyId, d, next.isDone).catchError((Object e) {
+        debugPrint('Duo check-in failed: $e');
+      }));
+    }
   }
 
   // ---------- Sync ----------
@@ -258,6 +289,17 @@ class HabitRepository extends ChangeNotifier {
       ..clear()
       ..addEntries(list.map((c) => MapEntry(c.id, c)));
   }
+
+  Buddy _placeholderBuddy(String id) => Buddy(
+        id: id,
+        members: const [],
+        memberNames: const {},
+        habitTitle: '',
+        repeatDays: const [],
+        status: Buddy.ended,
+        invitedBy: '',
+        checkins: const {},
+      );
 
   String _requireUid() {
     final uid = _uid;

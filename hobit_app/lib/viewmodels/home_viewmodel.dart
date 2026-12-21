@@ -1,16 +1,31 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/app_dates.dart';
+import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
+import '../models/buddy.dart';
 import '../models/habit.dart';
 
+/// What the habit row shows about a shared duo streak.
+class DuoInfo {
+  const DuoInfo({required this.text, required this.friendDone});
+
+  final String text;
+  final bool friendDone;
+}
+
 class HomeViewModel extends ChangeNotifier {
-  HomeViewModel(this._repo) {
+  HomeViewModel(this._repo, this._buddies) {
     _repo.addListener(notifyListeners);
+    _buddies.addListener(notifyListeners);
   }
 
   final HabitRepository _repo;
+  final BuddyRepository _buddies;
   DateTime _selectedDay = AppDates.today();
+
+  /// Habits removed in the UI right away (swipe), before the async delete ends.
+  final Set<String> _hidden = {};
 
   DateTime get selectedDay => _selectedDay;
   DateTime get today => AppDates.today();
@@ -27,12 +42,16 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   List<Habit> get dueHabits {
-    final list = _repo.habits.where((h) => h.isDueOn(_selectedDay)).toList();
+    final list = _repo.habits
+        .where((h) => h.isDueOn(_selectedDay) && !_hidden.contains(h.id))
+        .toList();
     list.sort((a, b) {
       // unfinished first, then alphabetical
       final da = isDone(a) ? 1 : 0;
       final db = isDone(b) ? 1 : 0;
       if (da != db) return da - db;
+      // then most important first
+      if (a.priority != b.priority) return b.priority - a.priority;
       return a.title.toLowerCase().compareTo(b.title.toLowerCase());
     });
     return list;
@@ -55,6 +74,50 @@ class HomeViewModel extends ChangeNotifier {
     return "You're showing up. Keep going.";
   }
 
+  // ---------- Duo streaks ----------
+
+  List<Buddy> get incomingInvites => _buddies.incomingInvites;
+
+  String inviterName(Buddy b) => _buddies.friendName(b);
+
+  DuoInfo? duoInfo(Habit h) {
+    final b = _buddies.byId(h.buddyId);
+    if (b == null) return null;
+    final friend = _buddies.friendName(b);
+    if (b.isPending) {
+      return DuoInfo(text: 'Waiting for $friend to accept', friendDone: false);
+    }
+    if (!b.isActive) {
+      return DuoInfo(text: 'Duo with $friend ended', friendDone: false);
+    }
+    final streak = _buddies.streak(b);
+    final done = _buddies.friendDone(b, _selectedDay);
+    final dayWord = streak == 1 ? 'day' : 'days';
+    return DuoInfo(
+      text: 'With $friend · $streak $dayWord duo streak${done ? ' · $friend ✓' : ''}',
+      friendDone: done,
+    );
+  }
+
+  /// Accepting creates the same habit in my list, linked to the shared streak.
+  Future<void> acceptInvite(Buddy b) async {
+    final habit = Habit(
+      id: _repo.newHabitId(),
+      ownerId: _repo.uid ?? '',
+      title: b.habitTitle,
+      repeatDays: b.repeatDays.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : b.repeatDays,
+      startDate: AppDates.today(),
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+      buddyId: b.id,
+    );
+    await _repo.saveHabit(habit);
+    await _buddies.accept(b);
+  }
+
+  Future<void> declineInvite(Buddy b) => _buddies.decline(b);
+
+  // ---------- Day selection ----------
+
   void selectDay(DateTime day) {
     _selectedDay = AppDates.dateOnly(day);
     notifyListeners();
@@ -69,11 +132,23 @@ class HomeViewModel extends ChangeNotifier {
 
   Future<void> archive(Habit habit) => _repo.archiveHabit(habit);
 
+  Future<void> delete(Habit habit) {
+    _hidden.add(habit.id);
+    notifyListeners();
+    return _repo.deleteHabit(habit);
+  }
+
+  Future<void> undoDelete(Habit habit) {
+    _hidden.remove(habit.id);
+    return _repo.restoreHabit(habit);
+  }
+
   Future<void> refresh() => _repo.syncNow();
 
   @override
   void dispose() {
     _repo.removeListener(notifyListeners);
+    _buddies.removeListener(notifyListeners);
     super.dispose();
   }
 }

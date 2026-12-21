@@ -2,6 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hobit/core/app_dates.dart';
 import 'package:hobit/core/habit_stats.dart';
+import 'package:hobit/models/buddy.dart';
 import 'package:hobit/models/habit.dart';
 
 Habit _habit(String id, {List<int> days = const [1, 2, 3, 4, 5, 6, 7], DateTime? start}) =>
@@ -66,6 +67,42 @@ void main() {
       // today (15th) not finished yet -> streak counts 13th and 14th
       expect(stats.currentStreak(DateTime(2026, 12, 15)), 2);
       expect(stats.bestStreak(DateTime(2026, 12, 15)), 2);
+    });
+  });
+
+  group('Duo streak', () {
+    test('counts days where both friends checked in', () {
+      final b = Buddy(
+        id: 'x',
+        members: const ['me', 'leyla'],
+        memberNames: const {'me': 'Duygu', 'leyla': 'Leyla'},
+        habitTitle: 'Read',
+        repeatDays: const [1, 2, 3, 4, 5, 6, 7],
+        status: Buddy.active,
+        invitedBy: 'me',
+        checkins: const {
+          '2026-12-18': {'me': true, 'leyla': true},
+          '2026-12-19': {'me': true, 'leyla': false}, // breaks here
+          '2026-12-20': {'me': true, 'leyla': true},
+          '2026-12-21': {'me': true, 'leyla': true},
+          '2026-12-22': {'me': true}, // today, Leyla not yet
+        },
+      );
+      expect(b.streak(DateTime(2026, 12, 22)), 2);
+      expect(b.otherUid('me'), 'leyla');
+    });
+  });
+
+  group('Priority', () {
+    test('labels', () {
+      expect(HabitPriority.label(HabitPriority.high), 'High');
+      expect(HabitPriority.label(HabitPriority.low), 'Low');
+      expect(HabitPriority.label(HabitPriority.medium), 'Medium');
+    });
+
+    test('deleted habits are never due', () {
+      final h = _habit('gone').copyWith(isDeleted: true);
+      expect(h.isDueOn(DateTime(2026, 12, 21)), isFalse);
     });
   });
 }

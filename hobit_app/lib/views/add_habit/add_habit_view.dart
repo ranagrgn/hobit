@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/app_dates.dart';
+import '../../data/repositories/buddy_repository.dart';
 import '../../data/repositories/habit_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../models/habit.dart';
@@ -12,6 +13,7 @@ import '../widgets/common.dart';
 /// Opens the two-step "New habit" flow (or edits [existing]).
 Future<void> openAddHabit(BuildContext context, {Habit? existing}) async {
   final repo = context.read<HabitRepository>();
+  final buddies = context.read<BuddyRepository>();
   final settings = context.read<SettingsRepository>();
   final uid = repo.uid;
   final defaultTime = uid == null ? '20:00' : await settings.defaultReminderTime(uid);
@@ -19,7 +21,12 @@ Future<void> openAddHabit(BuildContext context, {Habit? existing}) async {
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ChangeNotifierProvider(
-        create: (_) => AddHabitViewModel(repo, existing: existing, defaultReminder: defaultTime),
+        create: (_) => AddHabitViewModel(
+          repo,
+          buddies,
+          existing: existing,
+          defaultReminder: defaultTime,
+        ),
         child: const AddHabitView(),
       ),
     ),
@@ -151,6 +158,23 @@ class _StepOneState extends State<_StepOne> {
                   hintText: 'e.g. Evening walk',
                   errorText: vm.titleError,
                   counterText: '',
+                ),
+              ),
+              const SizedBox(height: 16),
+              const FieldLabel('Priority'),
+              AppCard(
+                padding: const EdgeInsets.all(6),
+                child: Row(
+                  children: [
+                    for (final p in [HabitPriority.low, HabitPriority.medium, HabitPriority.high])
+                      Expanded(
+                        child: _Segment(
+                          label: HabitPriority.label(p),
+                          selected: vm.priority == p,
+                          onTap: () => vm.setPriority(p),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: 20),
@@ -317,6 +341,26 @@ class _StepTwo extends StatelessWidget {
                 'A gentle nudge to keep your promise to yourself.',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
+              if (vm.canInviteFriend) ...[
+                const SizedBox(height: 22),
+                const FieldLabel('Do it with a friend (optional)'),
+                TextField(
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: vm.setFriendEmail,
+                  decoration: InputDecoration(
+                    hintText: "Friend's hobit email",
+                    prefixIcon: const Icon(Icons.group_outlined, color: AppColors.primary),
+                    errorText: vm.friendError,
+                    errorMaxLines: 3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'You both check in every day to grow a shared duo streak.',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ],
             ],
           ),
         ),

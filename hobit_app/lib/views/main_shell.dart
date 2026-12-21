@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../services/notification_service.dart';
@@ -31,12 +32,13 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final repo = context.read<HabitRepository>();
+    final buddies = context.read<BuddyRepository>();
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => HomeViewModel(repo)),
+        ChangeNotifierProvider(create: (_) => HomeViewModel(repo, buddies)),
         ChangeNotifierProvider(create: (_) => CalendarViewModel(repo)),
-        ChangeNotifierProvider(create: (_) => ProgressViewModel(repo)),
+        ChangeNotifierProvider(create: (_) => ProgressViewModel(repo, buddies)),
         ChangeNotifierProvider(
           create: (c) => SettingsViewModel(
             auth: c.read<AuthRepository>(),

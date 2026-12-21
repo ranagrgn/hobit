@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/app_dates.dart';
+import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
 
 class DayBar {
@@ -13,11 +14,24 @@ class DayBar {
 }
 
 class ProgressViewModel extends ChangeNotifier {
-  ProgressViewModel(this._repo) {
+  ProgressViewModel(this._repo, this._buddies) {
     _repo.addListener(notifyListeners);
+    _buddies.addListener(notifyListeners);
   }
 
   final HabitRepository _repo;
+  final BuddyRepository _buddies;
+
+  /// Active duo streaks: (habit title, friend name, streak, friend done today).
+  List<({String title, String friend, int streak, bool friendToday})> get duos => [
+        for (final b in _buddies.activeBuddies)
+          (
+            title: b.habitTitle,
+            friend: _buddies.friendName(b),
+            streak: _buddies.streak(b),
+            friendToday: _buddies.friendDone(b, AppDates.today()),
+          ),
+      ];
 
   DateTime get _today => AppDates.today();
   DateTime get _monday => AppDates.startOfWeek(_today);
@@ -80,6 +94,7 @@ class ProgressViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _repo.removeListener(notifyListeners);
+    _buddies.removeListener(notifyListeners);
     super.dispose();
   }
 }

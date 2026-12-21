@@ -1,5 +1,19 @@
 import '../core/app_dates.dart';
 
+class HabitPriority {
+  HabitPriority._();
+
+  static const low = 0;
+  static const medium = 1;
+  static const high = 2;
+
+  static String label(int p) {
+    if (p >= high) return 'High';
+    if (p <= low) return 'Low';
+    return 'Medium';
+  }
+}
+
 /// A recurring habit owned by one user.
 ///
 /// Fields follow the Milestone 1 data model:
@@ -19,6 +33,9 @@ class Habit {
     required this.updatedAt,
     this.isArchived = false,
     this.pendingSync = true,
+    this.priority = HabitPriority.medium,
+    this.isDeleted = false,
+    this.buddyId,
   });
 
   final String id;
@@ -42,9 +59,20 @@ class Habit {
   /// true while the latest local change has not reached Firestore yet.
   final bool pendingSync;
 
+  /// How important the habit is: 0 = low, 1 = medium, 2 = high.
+  final int priority;
+
+  /// Soft delete flag (kept so the deletion can be synchronised).
+  final bool isDeleted;
+
+  /// Shared "duo streak" document id when the habit is done with a friend.
+  final String? buddyId;
+
+  bool get isActive => !isArchived && !isDeleted;
+
   bool isDueOn(DateTime day) {
     final d = AppDates.dateOnly(day);
-    return !isArchived && !d.isBefore(startDate) && repeatDays.contains(d.weekday);
+    return isActive && !d.isBefore(startDate) && repeatDays.contains(d.weekday);
   }
 
   String get scheduleLabel {
@@ -79,6 +107,10 @@ class Habit {
     int? updatedAt,
     bool? isArchived,
     bool? pendingSync,
+    int? priority,
+    bool? isDeleted,
+    String? buddyId,
+    bool clearBuddy = false,
   }) {
     return Habit(
       id: id,
@@ -93,6 +125,9 @@ class Habit {
       updatedAt: updatedAt ?? this.updatedAt,
       isArchived: isArchived ?? this.isArchived,
       pendingSync: pendingSync ?? this.pendingSync,
+      priority: priority ?? this.priority,
+      isDeleted: isDeleted ?? this.isDeleted,
+      buddyId: clearBuddy ? null : (buddyId ?? this.buddyId),
     );
   }
 
@@ -111,6 +146,9 @@ class Habit {
         'updated_at': updatedAt,
         'is_archived': isArchived ? 1 : 0,
         'pending_sync': pendingSync ? 1 : 0,
+        'priority': priority,
+        'is_deleted': isDeleted ? 1 : 0,
+        'buddy_id': buddyId,
       };
 
   factory Habit.fromDb(Map<String, Object?> row) => Habit(
@@ -126,6 +164,9 @@ class Habit {
         updatedAt: row['updated_at'] as int,
         isArchived: (row['is_archived'] as int? ?? 0) == 1,
         pendingSync: (row['pending_sync'] as int? ?? 0) == 1,
+        priority: (row['priority'] as int?) ?? HabitPriority.medium,
+        isDeleted: (row['is_deleted'] as int? ?? 0) == 1,
+        buddyId: row['buddy_id'] as String?,
       );
 
   // ---------- Cloud Firestore (JSON-compatible) ----------
@@ -141,6 +182,9 @@ class Habit {
         'startDate': AppDates.key(startDate),
         'updatedAt': updatedAt,
         'isArchived': isArchived,
+        'priority': priority,
+        'isDeleted': isDeleted,
+        'buddyId': buddyId,
       };
 
   factory Habit.fromFirestore(String id, String ownerId, Map<String, dynamic> d) =>
@@ -160,6 +204,9 @@ class Habit {
         updatedAt: (d['updatedAt'] as num?)?.toInt() ?? 0,
         isArchived: (d['isArchived'] as bool?) ?? false,
         pendingSync: false,
+        priority: (d['priority'] as num?)?.toInt() ?? HabitPriority.medium,
+        isDeleted: (d['isDeleted'] as bool?) ?? false,
+        buddyId: d['buddyId'] as String?,
       );
 
   static List<int> _parseDays(String? s) {

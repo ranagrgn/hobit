@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
 import '../data/remote/firestore_service.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../models/app_user.dart';
 import '../services/notification_service.dart';
@@ -35,7 +36,9 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<void> _onAuthChanged(AppUser? user) async {
     final repo = context.read<HabitRepository>();
+    final buddies = context.read<BuddyRepository>();
     if (user == null) {
+      buddies.closeSession();
       await repo.closeSession();
       if (!mounted) return;
       setState(() {
@@ -52,6 +55,7 @@ class _AuthGateState extends State<AuthGate> {
     });
     final notifications = context.read<NotificationService>();
     final remote = context.read<FirestoreService>();
+    buddies.openForUser(user);
     await repo.openForUser(user.uid);
     unawaited(remote.upsertUserProfile(user).catchError((Object _) {}));
     unawaited(notifications.requestPermission());

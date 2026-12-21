@@ -1,7 +1,21 @@
 # hobit — Habit Tracking and Reminder App
 
-**MTM4681 Mobile Programming · Fall 2026**
-Team: Duygu Eroğlu · Leyla Gülnur Gür · Rana Girgin
+**MTM4681 Mobile Programming · Fall 2026 · Team # _(fill in)_**
+
+| | Link |
+|---|---|
+| GitHub repository | _(paste the repo URL)_ |
+| Demo video (~5 min) | _(Google Drive / OneDrive link, "anyone with the link can view")_ |
+| Android APK | _(Drive link or GitHub Release)_ |
+| Figma (wireframes, mockups, prototype) | _(Figma link)_ |
+
+### Team and responsibilities
+
+| Member | Platform | Responsibility |
+|---|---|---|
+| Rana Girgin | iOS / macOS | UI, navigation, calendar & statistics screens |
+| Leyla Gülnur Gür | iOS / macOS | Firebase Auth, Firestore sync, duo streaks backend |
+| Duygu Eroğlu | Windows / Android | Habit completion logic, notifications, permissions, reminder settings, Android tests |
 
 hobit helps university students build small, recurring habits: create a habit,
 schedule reminders, check it off every day and watch the progress add up.
@@ -13,7 +27,9 @@ when a connection is available.
 | Feature | Details | Course topics |
 |---|---|---|
 | Accounts | Email/password sign-up & login, Google sign-in, password reset | Firebase Auth, async, error handling |
-| Habit management | Two-step creation (name + start date → frequency + reminder), edit, archive | Forms, validation, navigation, MVVM |
+| Habit management | Two-step creation (name, priority, start date → frequency, reminder), edit, delete (swipe or menu, with undo) | Forms, validation, navigation, MVVM |
+| Priorities | Low / Medium / High per habit; important habits are listed first | Model, sorting |
+| Duo streaks | Invite a friend by email to a shared habit; both check in daily to grow a shared streak; invitations accepted on Home | Firestore real-time streams, security rules |
 | Daily completion | Check / un-check habits per day, week strip, daily progress card | Provider, local DB |
 | Reminders | Weekly repeating local notifications per selected weekday, weekly summary, test notification | Local notifications, permissions |
 | Calendar | Month view of fully / partly completed days, perfect-day counter | Widgets, local queries |
@@ -65,13 +81,15 @@ lib/
 | Entity | Fields |
 |---|---|
 | User | uid, email, displayName |
-| Habit | habitId, ownerId, title, category, targetValue, repeatDays, reminderTime, reminderEnabled, startDate, updatedAt, isArchived |
+| Habit | habitId, ownerId, title, category, priority, targetValue, repeatDays, reminderTime, reminderEnabled, startDate, updatedAt, isArchived, isDeleted, buddyId |
+| Buddy (duo streak) | buddyId, members, memberNames, habitTitle, repeatDays, status (pending / active / declined / ended), invitedBy, checkins |
 | Completion | completionId (`habitId_yyyy-MM-dd`), habitId, localDate, achievedValue, completedAt, isDeleted, updatedAt |
 | Sync metadata | `pendingSync` flag per record, `lastSyncedAt` per user |
 
 Firestore layout: `users/{uid}`, `users/{uid}/habits/{habitId}`,
-`users/{uid}/completions/{completionId}` — protected by `firestore.rules`
-(each user can only access their own data).
+`users/{uid}/completions/{completionId}`, `userLookup/{email}` (find friends by email),
+`buddies/{buddyId}` (duo streaks: members, habit title, daily check-ins) — protected by
+`firestore.rules` (each user can only access their own data; a duo streak only by its two members).
 
 ## Setup
 
@@ -92,7 +110,7 @@ Detailed step-by-step guide (Turkish): [KURULUM.md](KURULUM.md).
 ## Tests
 
 ```bash
-flutter test      # date helpers, habit scheduling, streak calculation
+flutter test      # date helpers, habit scheduling, streaks, duo streaks, priorities
 flutter analyze
 ```
 

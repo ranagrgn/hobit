@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
 import '../core/app_dates.dart';
+import '../models/buddy.dart';
 import '../models/habit.dart';
 import '../viewmodels/home_viewmodel.dart';
 import 'add_habit/add_habit_view.dart';
@@ -46,6 +47,10 @@ class HomeView extends StatelessWidget {
               SyncBanner(message: vm.syncError!),
               const SizedBox(height: 14),
             ],
+            for (final invite in vm.incomingInvites) ...[
+              _InviteCard(vm: vm, invite: invite),
+              const SizedBox(height: 14),
+            ],
             _ProgressCard(vm: vm),
             const SizedBox(height: 24),
             Row(
@@ -68,15 +73,39 @@ class HomeView extends StatelessWidget {
               _EmptyState(hasAnyHabit: vm.hasAnyHabit)
             else
               for (final h in habits) ...[
-                HabitTile(
-                  habit: h,
-                  done: vm.isDone(h),
-                  enabled: !vm.isFuture,
-                  onToggle: () => vm.toggle(h),
-                  onLongPress: () => _showHabitOptions(context, vm, h),
+                Dismissible(
+                  key: ValueKey('habit-${h.id}'),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.delete_outline, color: Colors.white),
+                  ),
+                  confirmDismiss: (_) => _confirmDelete(context, h),
+                  onDismissed: (_) => _delete(context, vm, h),
+                  child: HabitTile(
+                    habit: h,
+                    done: vm.isDone(h),
+                    enabled: !vm.isFuture,
+                    duoText: vm.duoInfo(h)?.text,
+                    onToggle: () => vm.toggle(h),
+                    onLongPress: () => _showHabitOptions(context, vm, h),
+                  ),
                 ),
                 const SizedBox(height: 10),
               ],
+            if (habits.isNotEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Text(
+                  'Tip: swipe left to delete, tap ⋯ to edit.',
+                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                ),
+              ),
             const SizedBox(height: 14),
             PrimaryButton(
               label: 'Add habit',
@@ -125,20 +154,13 @@ class HomeView extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.archive_outlined, color: AppColors.error),
-                title: const Text('Archive habit'),
-                subtitle: const Text('Hides it and cancels its reminders'),
+                leading: const Icon(Icons.delete_outline, color: AppColors.error),
+                title: const Text('Delete habit', style: TextStyle(color: AppColors.error)),
+                subtitle: const Text('Removes it from your list and cancels its reminders'),
                 onTap: () async {
                   Navigator.pop(sheetContext);
-                  final ok = await _confirmArchive(context, habit);
-                  if (ok) {
-                    await vm.archive(habit);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('"${habit.title}" archived')),
-                      );
-                    }
-                  }
+                  final ok = await _confirmDelete(context, habit);
+                  if (ok && context.mounted) await _delete(context, vm, habit);
                 },
               ),
             ],
@@ -148,19 +170,126 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  Future<bool> _confirmArchive(BuildContext context, Habit habit) async {
+  Future<bool> _confirmDelete(BuildContext context, Habit habit) async {
     final result = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Archive habit?'),
-        content: Text('"${habit.title}" will be removed from your daily list.'),
+        title: const Text('Delete habit?'),
+        content: Text(
+          habit.buddyId == null
+              ? '"${habit.title}" and its reminders will be removed.'
+              : '"${habit.title}" will be removed and your duo streak will end.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Archive')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
     return result ?? false;
+  }
+
+  Future<void> _delete(BuildContext context, HomeViewModel vm, Habit habit) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await vm.delete(habit);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('"${habit.title}" deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          textColor: AppColors.secondary,
+          onPressed: () => vm.undoDelete(habit),
+        ),
+      ),
+    );
+  }
+}
+
+class _InviteCard extends StatefulWidget {
+  const _InviteCard({required this.vm, required this.invite});
+
+  final HomeViewModel vm;
+  final Buddy invite;
+
+  @override
+  State<_InviteCard> createState() => _InviteCardState();
+}
+
+class _InviteCardState extends State<_InviteCard> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action, String doneMessage) async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await action();
+      messenger.showSnackBar(SnackBar(content: Text(doneMessage)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Something went wrong. Check your connection.')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = widget.vm.inviterName(widget.invite);
+    final title = widget.invite.habitTitle;
+    return AppCard(
+      color: AppColors.sage,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.group_add_outlined, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '$name invited you to “$title” together',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Check in every day to grow a shared duo streak.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _run(() => widget.vm.declineInvite(widget.invite), 'Invitation declined'),
+                  child: const Text('Decline'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PrimaryButton(
+                  label: 'Accept',
+                  loading: _busy,
+                  onPressed: () => _run(
+                    () => widget.vm.acceptInvite(widget.invite),
+                    '“$title” added. Good luck, duo!',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
