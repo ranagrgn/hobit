@@ -19,16 +19,16 @@ class CalendarView extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
         children: [
           ScreenHeader(
             title: 'Your calendar',
             subtitle: 'Every check-in counts.',
             onBack: onBack,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
           AppCard(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
             child: Column(
               children: [
                 Row(
@@ -42,7 +42,7 @@ class CalendarView extends StatelessWidget {
                       child: Text(
                         vm.monthTitle,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                       ),
                     ),
                     IconButton(
@@ -54,7 +54,7 @@ class CalendarView extends StatelessWidget {
                 ),
                 if (!vm.isCurrentMonth)
                   TextButton(onPressed: vm.goToToday, child: const Text('Back to this month')),
-                const SizedBox(height: 6),
+                const SizedBox(height: 2),
                 Row(
                   children: [
                     for (final d in AppDates.weekdayShort)
@@ -72,7 +72,7 @@ class CalendarView extends StatelessWidget {
                   crossAxisCount: 7,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 6,
+                  mainAxisSpacing: 3,
                   crossAxisSpacing: 4,
                   children: [
                     for (final day in vm.cells)
@@ -88,7 +88,7 @@ class CalendarView extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           const AppCard(
             child: Wrap(
               spacing: 20,
@@ -100,14 +100,14 @@ class CalendarView extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
                 '${vm.perfectDays}',
                 style: const TextStyle(
-                  fontSize: 36,
+                  fontSize: 26,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary,
                 ),
@@ -118,7 +118,7 @@ class CalendarView extends StatelessWidget {
                   vm.perfectDays == 1
                       ? 'day with all habits complete'
                       : 'days with all habits complete',
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 ),
               ),
             ],
@@ -150,8 +150,8 @@ class _CalendarDay extends StatelessWidget {
       label: '${AppDates.longDate(day)}, $statusText',
       child: Center(
         child: Container(
-          width: 38,
-          height: 38,
+          width: 36,
+          height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,

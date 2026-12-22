@@ -82,8 +82,9 @@ class Habit {
     if (days.length == 2 && days.contains(6) && days.contains(7)) {
       return 'Weekends';
     }
-    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return days.map((d) => names[d - 1]).join(', ');
+    // One day reads as a weekly habit: "Every Monday".
+    if (days.length == 1) return 'Every ${AppDates.weekdayLong[days.first - 1]}';
+    return days.map((d) => AppDates.weekdayMedium[d - 1]).join(', ');
   }
 
   String get subtitle {

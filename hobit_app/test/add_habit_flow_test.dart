@@ -84,14 +84,14 @@ void main() {
       expect(vm.days, {1, 5});
     });
 
-    test('switching from Every day to Custom starts empty again', () {
+    test('switching from Every day to Pick days starts empty again', () {
       vm.setScheduleType(ScheduleType.everyDay);
       expect(vm.days.length, 7);
       vm.setScheduleType(ScheduleType.custom);
       expect(vm.days, isEmpty);
     });
 
-    test('tapping Custom again keeps the chosen days', () {
+    test('tapping Pick days again keeps the chosen days', () {
       vm
         ..toggleDay(2)
         ..setScheduleType(ScheduleType.custom);
@@ -124,10 +124,10 @@ void main() {
 
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Tap the days you want'), findsOneWidget);
+    expect(find.textContaining('Tap one day'), findsOneWidget);
 
     for (final day in [1, 3, 5]) {
-      await tester.tap(find.text(AppDates.weekdayShort[day - 1]));
+      await tester.tap(find.text(AppDates.weekdayMedium[day - 1]));
     }
     await tester.pumpAndSettle();
     expect(find.text('3 days a week'), findsOneWidget);

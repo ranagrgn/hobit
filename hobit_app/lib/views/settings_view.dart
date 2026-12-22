@@ -22,33 +22,33 @@ class SettingsView extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
         children: [
           ScreenHeader(
             title: 'Your space.',
             subtitle: 'A routine that works for you.',
             onBack: onBack,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
           AppCard(
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: 22,
+                  radius: 18,
                   backgroundColor: AppColors.secondary,
                   child: Text(
                     (user?.name.isNotEmpty ?? false) ? user!.name[0].toUpperCase() : '?',
                     style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         user?.name ?? '',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -61,30 +61,22 @@ class SettingsView extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
+          const SectionLabel('Account'),
           AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: _TapRow(
-              title: 'Nickname',
-              value: vm.nickname == null ? 'Choose one' : '@${vm.nickname}',
-              onTap: () => showDialog<void>(
-                context: context,
-                builder: (_) => _NicknameDialog(initial: vm.nickname, onSave: vm.setNickname),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Friends can find you by your name or nickname.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-          ),
-          if (user?.hasPassword ?? false) ...[
-            const SizedBox(height: 24),
-            const SectionLabel('Account'),
-            AppCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(
-                children: [
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+            child: Column(
+              children: [
+                _TapRow(
+                  title: 'Nickname',
+                  value: vm.nickname == null ? 'Choose one' : '@${vm.nickname}',
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => _NicknameDialog(initial: vm.nickname, onSave: vm.setNickname),
+                  ),
+                ),
+                if (user?.hasPassword ?? false) ...[
+                  const Divider(height: 1, color: AppColors.border),
                   _TapRow(
                     title: 'Email address',
                     value: vm.needsVerification ? 'Verify now' : 'Verified',
@@ -113,13 +105,13 @@ class SettingsView extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
-          ],
-          const SizedBox(height: 24),
+          ),
+          const SizedBox(height: 12),
           const SectionLabel('Notifications'),
           AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
             child: Column(
               children: [
                 _SwitchRow(
@@ -167,7 +159,7 @@ class SettingsView extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
           const SectionLabel('Sync'),
           AppCard(
             child: Row(
@@ -200,22 +192,7 @@ class SettingsView extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          const AppCard(
-            color: AppColors.sage,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'A little peace and quiet.',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
-                ),
-                SizedBox(height: 6),
-                Text('Your habits. Your pace. No pressure.', style: TextStyle(fontSize: 13)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
               final ok = await showDialog<bool>(
@@ -233,11 +210,6 @@ class SettingsView extends StatelessWidget {
             },
             icon: const Icon(Icons.logout),
             label: const Text('Log out'),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'hobit / Version 1.0',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -330,7 +302,7 @@ class _SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return MergeSemantics(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           children: [
             Expanded(
@@ -364,7 +336,7 @@ class _TapRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
             Expanded(
@@ -373,7 +345,7 @@ class _TapRow extends StatelessWidget {
             if (value.isNotEmpty)
               Text(value,
                   style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                      fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
             if (icon != null) Icon(icon, size: 20, color: AppColors.primary),
           ],
         ),

@@ -80,9 +80,9 @@ class _StepIndicator extends StatelessWidget {
       children: [
         Text(
           'Step $step of 2',
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Row(
           children: [
             for (var i = 1; i <= 2; i++) ...[
@@ -131,6 +131,17 @@ class _StepOneState extends State<_StepOne> {
     super.dispose();
   }
 
+  Future<void> _pickDate(AddHabitViewModel vm) async {
+    FocusScope.of(context).unfocus();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: vm.startDate,
+      firstDate: vm.firstSelectableDate,
+      lastDate: AppDates.addDays(AppDates.today(), 365),
+    );
+    if (date != null) vm.setStartDate(date);
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AddHabitViewModel>();
@@ -138,20 +149,19 @@ class _StepOneState extends State<_StepOne> {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
             children: [
               ScreenHeader(
                 title: vm.isEditing ? 'Edit habit.' : 'Make it a habit.',
                 subtitle: 'Start small. Make it yours.',
                 onBack: () => Navigator.of(context).maybePop(),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               const _StepIndicator(step: 1),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               const FieldLabel('Habit name'),
               TextField(
                 controller: _title,
-                autofocus: !vm.isEditing,
                 maxLength: 40,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.done,
@@ -163,10 +173,10 @@ class _StepOneState extends State<_StepOne> {
                   counterText: '',
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               const FieldLabel('Priority'),
               AppCard(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(4),
                 child: Row(
                   children: [
                     for (final p in [HabitPriority.low, HabitPriority.medium, HabitPriority.high])
@@ -180,36 +190,22 @@ class _StepOneState extends State<_StepOne> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               const FieldLabel('Times per day'),
               _GoalPicker(value: vm.target, onChanged: vm.setTarget),
               const SizedBox(height: 6),
               const Text(
-                'Use 1 for a simple check-off. Use more for things you repeat, '
-                'like 10 glasses of water.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                'More than once? For example, 10 glasses of water.',
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               const FieldLabel('Start date'),
-              AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: CalendarDatePicker(
-                  initialDate: vm.startDate,
-                  firstDate: vm.firstSelectableDate,
-                  lastDate: AppDates.addDays(AppDates.today(), 365),
-                  onDateChanged: vm.setStartDate,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Starts ${AppDates.longDate(vm.startDate)}',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
+              _DateRow(date: vm.startDate, onTap: () => _pickDate(vm)),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: PrimaryButton(
             label: 'Continue',
             trailing: Icons.arrow_forward,
@@ -240,7 +236,7 @@ class _StepTwo extends StatelessWidget {
     final ok = await vm.save();
     if (!ok || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(vm.isEditing ? 'Habit updated' : 'Habit saved. You got this!')),
+      SnackBar(content: Text(vm.savedMessage)),
     );
     Navigator.of(context).pop();
   }
@@ -252,25 +248,25 @@ class _StepTwo extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
             children: [
               ScreenHeader(
                 title: 'Find your rhythm.',
                 subtitle: '“${vm.title.trim()}” · from ${AppDates.shortDate(vm.startDate)}',
                 onBack: vm.back,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               const _StepIndicator(step: 2),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               const FieldLabel('Schedule'),
               AppCard(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(4),
                 child: Row(
                   children: [
                     for (final (type, label) in [
                       (ScheduleType.everyDay, 'Every day'),
                       (ScheduleType.weekdays, 'Weekdays'),
-                      (ScheduleType.custom, 'Custom'),
+                      (ScheduleType.custom, 'Pick days'),
                     ])
                       Expanded(
                         child: _Segment(
@@ -282,28 +278,33 @@ class _StepTwo extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   for (var wd = 1; wd <= 7; wd++)
                     _DayChip(
-                      label: AppDates.weekdayShort[wd - 1],
+                      label: AppDates.weekdayMedium[wd - 1],
                       fullLabel: AppDates.weekdayLong[wd - 1],
                       selected: vm.days.contains(wd),
                       onTap: () => vm.toggleDay(wd),
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 vm.daysError ?? vm.daysPerWeekLabel,
                 style: TextStyle(
-                  fontSize: 12,
-                  color: vm.daysError != null ? AppColors.error : AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: vm.daysError != null
+                      ? AppColors.error
+                      : vm.days.isEmpty
+                          ? AppColors.textSecondary
+                          : AppColors.primary,
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
               const FieldLabel('Reminder'),
               AppCard(
                 child: Row(
@@ -316,7 +317,7 @@ class _StepTwo extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Daily reminder',
+                              'Remind me at',
                               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 4),
@@ -325,7 +326,7 @@ class _StepTwo extends StatelessWidget {
                                 Text(
                                   vm.reminderLabel,
                                   style: TextStyle(
-                                    fontSize: 22,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.w700,
                                     color: vm.reminderEnabled
                                         ? AppColors.primary
@@ -348,13 +349,8 @@ class _StepTwo extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'A gentle nudge to keep your promise to yourself.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
               if (vm.canInviteFriend) ...[
-                const SizedBox(height: 22),
+                const SizedBox(height: 14),
                 const FieldLabel('Do it with a friend (optional)'),
                 const FriendPicker(),
                 const SizedBox(height: 6),
@@ -367,21 +363,50 @@ class _StepTwo extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: PrimaryButton(
             label: vm.isEditing ? 'Save changes' : 'Save habit',
             loading: vm.isSaving,
             onPressed: () => _save(context, vm),
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.only(bottom: 14),
-          child: Text(
-            'Consistency starts with one small step.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+      ],
+    );
+  }
+}
+
+/// The chosen start date; tapping it opens the calendar.
+class _DateRow extends StatelessWidget {
+  const _DateRow({required this.date, required this.onTap});
+
+  final DateTime date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  AppDates.isSameDay(date, AppDates.today()) ? 'Today' : AppDates.longDate(date),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 20, color: AppColors.textSecondary),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -406,7 +431,7 @@ class _GoalPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
+      padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
       child: Column(
         children: [
           Row(
@@ -521,7 +546,7 @@ class _Segment extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 9),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Colors.transparent,

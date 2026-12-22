@@ -165,7 +165,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
           onTap: enabled ? _handleTap : null,
           onLongPress: onLongPress,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Row(
               children: [
                 ScaleTransition(
@@ -190,7 +190,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                               : null,
                         ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,7 +202,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                               habit.title,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
                                 decoration: done ? TextDecoration.lineThrough : null,
@@ -215,21 +215,24 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                         ],
                       ),
                       const SizedBox(height: 3),
-                      Text(
-                        habit.subtitle,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                      ),
-                      if (_counter) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          '$count / $target today',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          if (_counter)
+                            Text(
+                              '$count / $target today',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          Text(
+                            habit.subtitle,
+                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                       if (duoText != null) ...[
                         const SizedBox(height: 4),
                         Row(

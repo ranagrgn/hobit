@@ -29,7 +29,7 @@ class _QuoteBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 1, color: Colors.white24),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         if (vm.status == QuoteStatus.loading)
           const Row(
             children: [
@@ -59,12 +59,12 @@ class _QuoteBody extends StatelessWidget {
                         Text(
                           '"${vm.quote.text}"',
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             fontStyle: FontStyle.italic,
                             color: Colors.white,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         Text(
                           vm.status == QuoteStatus.offline
                               ? '- ${vm.quote.author} (offline)'

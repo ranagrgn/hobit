@@ -4,6 +4,7 @@ class AppDates {
   AppDates._();
 
   static const weekdayShort = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const weekdayMedium = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const weekdayLong = [
     'Monday',
     'Tuesday',

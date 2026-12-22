@@ -35,34 +35,34 @@ class AuthPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (top != null) Align(alignment: Alignment.centerLeft, child: top),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: CircleAvatar(
-                      radius: 30,
+                      radius: 24,
                       backgroundColor: AppColors.sage,
-                      child: Icon(icon, size: 28, color: AppColors.primary),
+                      child: Icon(icon, size: 24, color: AppColors.primary),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 28,
+                      fontSize: 22,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 6),
                   Text(
                     text,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       height: 1.45,
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   ...children,
                 ],
               ),

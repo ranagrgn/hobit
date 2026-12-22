@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 
 /// Bottom navigation: Home, Calendar, Progress, Settings.
+/// Icons only; the names are kept for screen readers.
 /// The active tab has a sage "pill" background, as in the mockups.
 class HobitBottomNav extends StatelessWidget {
   const HobitBottomNav({super.key, required this.index, required this.onChanged});
@@ -27,7 +28,7 @@ class HobitBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             children: [
               for (var i = 0; i < _items.length; i++)
@@ -78,21 +79,7 @@ class _NavItem extends StatelessWidget {
             color: selected ? AppColors.secondary : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 22, color: color),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: color,
-                ),
-              ),
-            ],
-          ),
+          child: Icon(icon, size: 24, color: color),
         ),
       ),
     );
@@ -114,14 +101,14 @@ class HobitNavRail extends StatelessWidget {
       onDestinationSelected: onChanged,
       backgroundColor: AppColors.card,
       indicatorColor: AppColors.secondary,
-      labelType: NavigationRailLabelType.all,
+      labelType: NavigationRailLabelType.none,
       minWidth: 72,
       destinations: [
         for (final item in HobitBottomNav._items)
           NavigationRailDestination(
             icon: Icon(item.icon, color: AppColors.textSecondary),
             selectedIcon: Icon(item.active, color: AppColors.primary),
-            label: Text(item.label, style: const TextStyle(fontSize: 11)),
+            label: Text(item.label),
           ),
       ],
     );

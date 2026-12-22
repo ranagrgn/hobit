@@ -112,10 +112,23 @@ class AddHabitViewModel extends ChangeNotifier {
       AppDates.formatTime(AppDates.timeKey(_reminderTime.hour, _reminderTime.minute));
 
   String get daysPerWeekLabel => switch (_days.length) {
-        0 => 'Tap the days you want',
-        1 => '1 day a week',
+        0 => 'Tap one day for a weekly habit, or several.',
+        1 => 'Every ${AppDates.weekdayLong[_days.first - 1]}',
         final n => '$n days a week',
       };
+
+  /// Shown after saving. A habit that is not due today is missing from the
+  /// Today list, so this says when it will appear.
+  String get savedMessage {
+    if (isEditing) return 'Habit updated';
+    final today = AppDates.today();
+    var first = _startDate.isBefore(today) ? today : _startDate;
+    for (var i = 0; i < 7 && !_days.contains(first.weekday); i++) {
+      first = AppDates.addDays(first, 1);
+    }
+    if (AppDates.isSameDay(first, today)) return 'Habit saved. You got this!';
+    return 'Habit saved. It starts on ${AppDates.longDate(first)}.';
+  }
 
   // ---------- Step 1 ----------
 
@@ -169,7 +182,7 @@ class AddHabitViewModel extends ChangeNotifier {
   // ---------- Step 2 ----------
 
   /// "Every day" and "Weekdays" fill the days in; switching from them to
-  /// "Custom" clears the row so the user picks days one by one.
+  /// "Pick days" clears the row so the user picks days one by one.
   void setScheduleType(ScheduleType type) {
     if (type == _scheduleType) return;
     _scheduleType = type;
