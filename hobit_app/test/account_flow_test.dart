@@ -9,8 +9,10 @@ import 'package:hobit/core/password_rules.dart';
 import 'package:hobit/data/remote/buddy_service.dart';
 import 'package:hobit/data/remote/firestore_service.dart';
 import 'package:hobit/data/repositories/auth_repository.dart';
+import 'package:hobit/data/repositories/avatar_repository.dart';
 import 'package:hobit/data/repositories/buddy_repository.dart';
 import 'package:hobit/data/repositories/habit_repository.dart';
+import 'package:hobit/data/repositories/settings_repository.dart';
 import 'package:hobit/models/app_user.dart';
 import 'package:hobit/services/notification_service.dart';
 import 'package:hobit/viewmodels/auth_viewmodel.dart';
@@ -110,6 +112,13 @@ class _FakeHabits extends ChangeNotifier implements HabitRepository {
 class _FakeFirestore extends Fake implements FirestoreService {
   @override
   Future<void> upsertUserProfile(AppUser user) async {}
+  @override
+  Future<String?> fetchAvatar(String uid) async => null;
+}
+
+class _FakeSettings extends Fake implements SettingsRepository {
+  @override
+  Future<String?> avatar(String uid) async => null;
 }
 
 class _FakeNotifications extends Fake implements NotificationService {
@@ -136,6 +145,13 @@ void main() {
             Provider<NotificationService>.value(value: _FakeNotifications()),
             ChangeNotifierProvider<BuddyRepository>.value(value: buddies),
             ChangeNotifierProvider<HabitRepository>.value(value: _FakeHabits()),
+            ChangeNotifierProvider(
+              create: (_) => AvatarRepository(
+                settings: _FakeSettings(),
+                remote: _FakeFirestore(),
+                buddies: buddies,
+              ),
+            ),
             ChangeNotifierProvider(create: (_) => vm),
           ],
           child: MaterialApp(home: home),

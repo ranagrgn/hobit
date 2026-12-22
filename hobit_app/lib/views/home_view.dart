@@ -4,13 +4,16 @@ import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
 import '../core/app_dates.dart';
 import '../core/screen_fit.dart';
+import '../data/repositories/avatar_repository.dart';
 import '../models/buddy.dart';
 import '../models/habit.dart';
 import '../viewmodels/home_viewmodel.dart';
 import 'add_habit/add_habit_view.dart';
+import 'avatar_view.dart';
 import 'widgets/add_habit_button.dart';
 import 'widgets/common.dart';
 import 'widgets/habit_tile.dart';
+import 'widgets/hobit_avatar.dart';
 import 'widgets/quote_line.dart';
 
 class HomeView extends StatelessWidget {
@@ -96,19 +99,37 @@ class HomeView extends StatelessWidget {
   /// Title, date, week strip, offline banner, duo invitations, progress card.
   List<Widget> _headerChildren(BuildContext context, HomeViewModel vm) {
     return [
-      Text(
-        'A little better, daily.',
-        style: TextStyle(
-          fontSize: context.fit(28, 22),
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.5,
-          color: AppColors.primary,
-        ),
-      ),
-      SizedBox(height: context.fit(4, 2)),
-      Text(
-        AppDates.longDate(vm.selectedDay),
-        style: TextStyle(fontSize: context.fit(13, 12), color: AppColors.textSecondary),
+      Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // One line next to the avatar, also with large text.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'A little better, daily.',
+                    style: TextStyle(
+                      fontSize: context.fit(28, 22),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+                SizedBox(height: context.fit(4, 2)),
+                Text(
+                  AppDates.longDate(vm.selectedDay),
+                  style: TextStyle(fontSize: context.fit(13, 12), color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          // A new day starts a new count, which is nothing to cheer about.
+          _MyAvatar(key: ValueKey(vm.selectedDay), doneCount: vm.doneCount),
+        ],
       ),
       SizedBox(height: context.fit(20, 10)),
       _DayStrip(vm: vm),
@@ -169,6 +190,8 @@ class HomeView extends StatelessWidget {
               done: vm.isDone(h),
               enabled: !vm.isFuture,
               duoText: vm.duoInfo(h)?.text,
+              duoAvatar: vm.duoInfo(h)?.avatar,
+              friendDone: vm.duoInfo(h)?.friendDone ?? false,
               target: vm.targetOf(h),
               count: vm.countOf(h),
               onIncrement: () => vm.increment(h),
@@ -285,6 +308,33 @@ class HomeView extends StatelessWidget {
           label: 'Undo',
           textColor: AppColors.secondary,
           onPressed: () => vm.undoDelete(habit),
+        ),
+      ),
+    );
+  }
+}
+
+/// My avatar in the corner of Home; tapping it opens the editor. It is happy
+/// about every finished habit.
+class _MyAvatar extends StatelessWidget {
+  const _MyAvatar({super.key, required this.doneCount});
+
+  final int doneCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = context.watch<AvatarRepository>().avatar;
+    return Semantics(
+      button: true,
+      label: avatar == null ? 'Make your avatar' : 'Change your avatar',
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => openAvatar(context),
+        child: HobitAvatar(
+          avatar: avatar,
+          size: context.fit(52, 44),
+          live: true,
+          cheers: doneCount,
         ),
       ),
     );

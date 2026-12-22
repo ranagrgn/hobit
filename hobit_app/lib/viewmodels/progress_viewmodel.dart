@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/app_dates.dart';
 import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
+import '../models/avatar.dart';
 
 class DayBar {
   const DayBar({required this.label, required this.done, required this.due, required this.isFuture});
@@ -22,12 +23,13 @@ class ProgressViewModel extends ChangeNotifier {
   final HabitRepository _repo;
   final BuddyRepository _buddies;
 
-  /// Active duo streaks: (habit title, friend name, streak, friend done today).
-  List<({String title, String friend, int streak, bool friendToday})> get duos => [
+  /// Active duo streaks: (habit title, friend name and avatar, streak, friend done today).
+  List<({String title, String friend, Avatar? avatar, int streak, bool friendToday})> get duos => [
         for (final b in _buddies.activeBuddies)
           (
             title: b.habitTitle,
             friend: _buddies.friendName(b),
+            avatar: _buddies.friendAvatar(b),
             streak: _buddies.streak(b),
             friendToday: _buddies.friendDone(b, AppDates.today()),
           ),

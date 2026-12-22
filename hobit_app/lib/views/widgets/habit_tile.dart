@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import '../../core/app_colors.dart';
 import '../../core/habit_progress.dart';
 import '../../core/screen_fit.dart';
+import '../../models/avatar.dart';
 import '../../models/habit.dart';
+import 'hobit_avatar.dart';
 
 /// Habit row with a checkbox, as in "Your habits" on the Home mockup.
 ///
@@ -20,6 +22,8 @@ class HabitTile extends StatefulWidget {
     this.onLongPress,
     this.enabled = true,
     this.duoText,
+    this.duoAvatar,
+    this.friendDone = false,
     this.target = 1,
     this.count = 0,
     this.onIncrement,
@@ -35,6 +39,12 @@ class HabitTile extends StatefulWidget {
 
   /// Shared streak line, e.g. "With Leyla · 4 days duo streak".
   final String? duoText;
+
+  /// The friend's avatar, shown before [duoText].
+  final Avatar? duoAvatar;
+
+  /// The friend's avatar jumps when this becomes true.
+  final bool friendDone;
 
   /// Daily goal. 1 = simple check box; more = counter ("4 / 10").
   final int target;
@@ -238,8 +248,16 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.group_outlined, size: 14, color: AppColors.primary),
-                            const SizedBox(width: 4),
+                            if (widget.duoAvatar == null)
+                              const Icon(Icons.group_outlined, size: 14, color: AppColors.primary)
+                            else
+                              HobitAvatar(
+                                avatar: widget.duoAvatar,
+                                size: 30,
+                                live: true,
+                                cheers: widget.friendDone ? 1 : 0,
+                              ),
+                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
                                 duoText,

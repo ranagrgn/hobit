@@ -5,6 +5,7 @@ import '../core/app_colors.dart';
 import '../core/screen_fit.dart';
 import '../viewmodels/progress_viewmodel.dart';
 import 'widgets/common.dart';
+import 'widgets/hobit_avatar.dart';
 
 class ProgressView extends StatelessWidget {
   const ProgressView({super.key, required this.onBack});
@@ -154,10 +155,13 @@ class ProgressView extends StatelessWidget {
               AppCard(
                 child: Row(
                   children: [
-                    const CircleAvatar(
-                      radius: 18,
-                      backgroundColor: AppColors.secondary,
-                      child: Icon(Icons.group_outlined, size: 18, color: AppColors.primary),
+                    HobitAvatar(
+                      avatar: d.avatar,
+                      name: d.friend,
+                      size: 38,
+                      live: true,
+                      cheers: d.friendToday ? 1 : 0,
+                      cheerOnTap: true,
                     ),
                     const SizedBox(width: 12),
                     Expanded(

@@ -8,6 +8,7 @@ import 'data/local/local_database.dart';
 import 'data/remote/buddy_service.dart';
 import 'data/remote/firestore_service.dart';
 import 'data/repositories/auth_repository.dart';
+import 'data/repositories/avatar_repository.dart';
 import 'data/repositories/buddy_repository.dart';
 import 'data/repositories/habit_repository.dart';
 import 'data/repositories/settings_repository.dart';
@@ -39,6 +40,8 @@ Future<void> main() async {
     buddies: buddies,
   );
 
+  final avatars = AvatarRepository(settings: settings, remote: remote, buddies: buddies);
+
   runApp(
     MultiProvider(
       providers: [
@@ -48,6 +51,7 @@ Future<void> main() async {
         Provider.value(value: notifications),
         ChangeNotifierProvider.value(value: habits),
         ChangeNotifierProvider.value(value: buddies),
+        ChangeNotifierProvider.value(value: avatars),
         ChangeNotifierProvider(create: (_) => AuthViewModel(auth)),
       ],
       child: const HobitApp(),

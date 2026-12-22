@@ -6,7 +6,7 @@ import '../../models/habit.dart';
 
 /// Cloud Firestore access. Data layout:
 ///
-///   users/{uid}                      -> profile (email, displayName)
+///   users/{uid}                      -> profile (email, displayName, avatar)
 ///   users/{uid}/habits/{habitId}      -> Habit
 ///   users/{uid}/completions/{id}      -> Completion (id = habitId_yyyy-MM-dd)
 ///
@@ -31,6 +31,14 @@ class FirestoreService {
 
   Future<void> upsertUserProfile(AppUser user) =>
       _user(user.uid).set(user.toFirestore(), SetOptions(merge: true));
+
+  Future<String?> fetchAvatar(String uid) async {
+    final value = (await _user(uid).get()).data()?['avatar'];
+    return value is String ? value : null;
+  }
+
+  Future<void> saveAvatar(String uid, String code) =>
+      _user(uid).set({'avatar': code}, SetOptions(merge: true));
 
   Future<void> upsertHabit(String uid, Habit habit) =>
       _habits(uid).doc(habit.id).set(habit.toFirestore());

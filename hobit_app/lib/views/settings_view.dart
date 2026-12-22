@@ -5,10 +5,13 @@ import '../core/app_colors.dart';
 import '../core/friend_search.dart';
 import '../core/screen_fit.dart';
 import '../data/remote/buddy_service.dart';
+import '../data/repositories/avatar_repository.dart';
 import '../viewmodels/settings_viewmodel.dart';
+import 'avatar_view.dart';
 import 'forgot_password_view.dart';
 import 'verify_email_view.dart';
 import 'widgets/common.dart';
+import 'widgets/hobit_avatar.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key, required this.onBack});
@@ -19,6 +22,7 @@ class SettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<SettingsViewModel>();
     final user = vm.user;
+    final avatar = context.watch<AvatarRepository>().avatar;
 
     return SafeArea(
       bottom: false,
@@ -34,13 +38,12 @@ class SettingsView extends StatelessWidget {
           AppCard(
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: context.fit(22, 18),
-                  backgroundColor: AppColors.secondary,
-                  child: Text(
-                    (user?.name.isNotEmpty ?? false) ? user!.name[0].toUpperCase() : '?',
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
-                  ),
+                HobitAvatar(
+                  avatar: avatar,
+                  name: user?.name,
+                  size: context.fit(56, 40),
+                  live: true,
+                  cheerOnTap: true,
                 ),
                 SizedBox(width: context.fit(14, 12)),
                 Expanded(
@@ -68,6 +71,12 @@ class SettingsView extends StatelessWidget {
             padding: context.fit(const EdgeInsets.symmetric(horizontal: 16, vertical: 4), const EdgeInsets.symmetric(horizontal: 14, vertical: 0)),
             child: Column(
               children: [
+                _TapRow(
+                  title: 'Avatar',
+                  value: avatar == null ? 'Make yours' : 'Change',
+                  onTap: () => openAvatar(context),
+                ),
+                const Divider(height: 1, color: AppColors.border),
                 _TapRow(
                   title: 'Nickname',
                   value: vm.nickname == null ? 'Choose one' : '@${vm.nickname}',

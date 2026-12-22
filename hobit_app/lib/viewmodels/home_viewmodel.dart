@@ -4,15 +4,19 @@ import '../core/app_dates.dart';
 import '../core/habit_progress.dart';
 import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
+import '../models/avatar.dart';
 import '../models/buddy.dart';
 import '../models/habit.dart';
 
 /// What the habit row shows about a shared duo streak.
 class DuoInfo {
-  const DuoInfo({required this.text, required this.friendDone});
+  const DuoInfo({required this.text, required this.friendDone, this.avatar});
 
   final String text;
   final bool friendDone;
+
+  /// The friend's avatar, or null when they have none.
+  final Avatar? avatar;
 }
 
 class HomeViewModel extends ChangeNotifier {
@@ -149,11 +153,12 @@ class HomeViewModel extends ChangeNotifier {
     final b = _buddies.byId(h.buddyId);
     if (b == null) return null;
     final friend = _buddies.friendName(b);
+    final avatar = _buddies.friendAvatar(b);
     if (b.isPending) {
-      return DuoInfo(text: 'Waiting for $friend to accept', friendDone: false);
+      return DuoInfo(text: 'Waiting for $friend to accept', friendDone: false, avatar: avatar);
     }
     if (!b.isActive) {
-      return DuoInfo(text: 'Duo with $friend ended', friendDone: false);
+      return DuoInfo(text: 'Duo with $friend ended', friendDone: false, avatar: avatar);
     }
     final streak = _buddies.streak(b);
     final done = _buddies.friendDone(b, _selectedDay);
@@ -161,6 +166,7 @@ class HomeViewModel extends ChangeNotifier {
     return DuoInfo(
       text: 'With $friend · $streak $dayWord duo streak${done ? ' · $friend ✓' : ''}',
       friendDone: done,
+      avatar: avatar,
     );
   }
 

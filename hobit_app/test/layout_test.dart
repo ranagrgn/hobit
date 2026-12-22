@@ -10,6 +10,7 @@ import 'package:hobit/core/app_dates.dart';
 import 'package:hobit/data/local/local_database.dart';
 import 'package:hobit/data/remote/firestore_service.dart';
 import 'package:hobit/data/repositories/auth_repository.dart';
+import 'package:hobit/data/repositories/avatar_repository.dart';
 import 'package:hobit/data/repositories/buddy_repository.dart';
 import 'package:hobit/data/repositories/habit_repository.dart';
 import 'package:hobit/data/repositories/settings_repository.dart';
@@ -162,6 +163,13 @@ Future<void> _pumpShell(WidgetTester tester, {required bool compact}) async {
         Provider<NotificationService>.value(value: _Notifications()),
         ChangeNotifierProvider<HabitRepository>.value(value: repo),
         ChangeNotifierProvider<BuddyRepository>(create: (_) => _Buddies()),
+        ChangeNotifierProvider(
+          create: (_) => AvatarRepository(
+            settings: SettingsRepository(_Db()),
+            remote: _Offline(),
+            buddies: _Buddies(),
+          ),
+        ),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

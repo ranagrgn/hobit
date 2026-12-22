@@ -162,4 +162,12 @@ class BuddyService {
     required bool done,
   }) =>
       _buddies.doc(buddyId).update({FieldPath(['checkins', dateKey, uid]): done});
+
+  /// Shows [uid]'s avatar to the other member of the duo.
+  Future<void> setAvatar({
+    required String buddyId,
+    required String uid,
+    required String code,
+  }) =>
+      _buddies.doc(buddyId).update({FieldPath(['avatars', uid]): code});
 }

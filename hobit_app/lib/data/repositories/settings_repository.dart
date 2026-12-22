@@ -9,6 +9,7 @@ class SettingsRepository {
   static const _dailyReminders = 'dailyReminders';
   static const _defaultReminderTime = 'defaultReminderTime';
   static const _weeklySummary = 'weeklySummary';
+  static const _avatar = 'avatar';
   static const _lastSyncedAt = 'lastSyncedAt';
 
   Future<bool> dailyReminders(String uid) async =>
@@ -28,6 +29,10 @@ class SettingsRepository {
 
   Future<void> setWeeklySummary(String uid, bool value) =>
       _db.setSetting(uid, _weeklySummary, value.toString());
+
+  Future<String?> avatar(String uid) => _db.getSetting(uid, _avatar);
+
+  Future<void> setAvatar(String uid, String code) => _db.setSetting(uid, _avatar, code);
 
   Future<DateTime?> lastSyncedAt(String uid) async {
     final v = await _db.getSetting(uid, _lastSyncedAt);

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/app_dates.dart';
 import '../../core/friend_search.dart';
 import '../../models/app_user.dart';
+import '../../models/avatar.dart';
 import '../../models/buddy.dart';
 import '../../models/friend.dart';
 import '../remote/buddy_service.dart';
@@ -19,6 +20,10 @@ class BuddyRepository extends ChangeNotifier {
   StreamSubscription<List<Buddy>>? _sub;
   List<Buddy> _buddies = [];
   String? _nickname;
+  Avatar? _myAvatar;
+
+  /// The avatar last sent to each duo, so a refused write is not repeated.
+  final Map<String, Avatar> _sentAvatars = {};
 
   String? get uid => _me?.uid;
   String get myName => _me?.name ?? '';
@@ -54,11 +59,14 @@ class BuddyRepository extends ChangeNotifier {
     _me = me;
     _buddies = [];
     _nickname = null;
+    _myAvatar = null;
+    _sentAvatars.clear();
     _publish(me);
     unawaited(_loadNickname(me.uid));
     _sub = _service.watchFor(me.uid).listen(
       (list) {
         _buddies = list;
+        _sendAvatar();
         notifyListeners();
       },
       onError: (Object e) => debugPrint('Buddy stream error: $e'),
@@ -80,6 +88,26 @@ class BuddyRepository extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Loading the nickname failed: $e');
+    }
+  }
+
+  /// Shows my avatar to my duo friends, now and in duos that start later.
+  void shareAvatar(Avatar avatar) {
+    _myAvatar = avatar;
+    _sendAvatar();
+  }
+
+  void _sendAvatar() {
+    final uid = _me?.uid;
+    final avatar = _myAvatar;
+    if (uid == null || avatar == null) return;
+    for (final b in _buddies) {
+      final shared = b.isActive || (b.isPending && b.invitedBy == uid);
+      if (!shared || b.avatars[uid] == avatar || _sentAvatars[b.id] == avatar) continue;
+      _sentAvatars[b.id] = avatar;
+      unawaited(_service
+          .setAvatar(buddyId: b.id, uid: uid, code: avatar.code)
+          .catchError((Object e) => debugPrint('Sharing the avatar failed: $e')));
     }
   }
 
@@ -108,6 +136,8 @@ class BuddyRepository extends ChangeNotifier {
     _me = null;
     _buddies = [];
     _nickname = null;
+    _myAvatar = null;
+    _sentAvatars.clear();
     notifyListeners();
   }
 
@@ -159,6 +189,9 @@ class BuddyRepository extends ChangeNotifier {
   }
 
   String friendName(Buddy b) => b.nameOf(b.otherUid(_me?.uid ?? ''));
+
+  /// Null when my friend has not made an avatar yet.
+  Avatar? friendAvatar(Buddy b) => b.avatars[b.otherUid(_me?.uid ?? '')];
 
   bool friendDone(Buddy b, DateTime day) => b.didCheckIn(b.otherUid(_me?.uid ?? ''), day);
 

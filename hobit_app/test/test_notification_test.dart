@@ -1,7 +1,9 @@
 // "Send a test notification" must not claim success without permission.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hobit/data/remote/firestore_service.dart';
 import 'package:hobit/data/repositories/auth_repository.dart';
+import 'package:hobit/data/repositories/avatar_repository.dart';
 import 'package:hobit/data/repositories/buddy_repository.dart';
 import 'package:hobit/data/repositories/habit_repository.dart';
 import 'package:hobit/data/repositories/settings_repository.dart';
@@ -34,6 +36,8 @@ class _Buddies extends ChangeNotifier with Fake implements BuddyRepository {
   String? get nickname => null;
 }
 
+class _Firestore extends Fake implements FirestoreService {}
+
 class _Settings extends Fake implements SettingsRepository {}
 
 class _Notifications extends Fake implements NotificationService {
@@ -48,14 +52,25 @@ class _Notifications extends Fake implements NotificationService {
 
 Future<_Notifications> _tapTest(WidgetTester tester, {required bool allowed}) async {
   final notifications = _Notifications(allowed);
-  await tester.pumpWidget(ChangeNotifierProvider(
-    create: (_) => SettingsViewModel(
-      auth: _Auth(),
-      habits: _Habits(),
-      settings: _Settings(),
-      notifications: notifications,
-      buddies: _Buddies(),
-    ),
+  await tester.pumpWidget(MultiProvider(
+    providers: [
+      ChangeNotifierProvider(
+        create: (_) => AvatarRepository(
+          settings: _Settings(),
+          remote: _Firestore(),
+          buddies: _Buddies(),
+        ),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => SettingsViewModel(
+          auth: _Auth(),
+          habits: _Habits(),
+          settings: _Settings(),
+          notifications: notifications,
+          buddies: _Buddies(),
+        ),
+      ),
+    ],
     child: MaterialApp(home: Scaffold(body: SettingsView(onBack: () {}))),
   ));
   final row = find.text('Send a test notification');

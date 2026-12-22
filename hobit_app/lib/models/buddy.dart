@@ -1,4 +1,5 @@
 import '../core/app_dates.dart';
+import 'avatar.dart';
 
 /// A habit shared by two friends ("duo streak").
 ///
@@ -17,6 +18,7 @@ class Buddy {
     required this.invitedBy,
     required this.checkins,
     this.targetValue = 1,
+    this.avatars = const {},
   });
 
   static const pending = 'pending';
@@ -35,6 +37,9 @@ class Buddy {
 
   /// Daily goal of the shared habit (1 = simple check-off).
   final int targetValue;
+
+  /// Avatars by uid. Missing for friends who have not made one.
+  final Map<String, Avatar> avatars;
 
   bool get isPending => status == pending;
   bool get isActive => status == active;
@@ -78,6 +83,13 @@ class Buddy {
         );
       }
     });
+    final avatars = <String, Avatar>{};
+    if (d['avatars'] case final Map<dynamic, dynamic> raw) {
+      raw.forEach((uid, code) {
+        final avatar = code is String ? Avatar.tryParse(code) : null;
+        if (avatar != null) avatars[uid as String] = avatar;
+      });
+    }
     return Buddy(
       id: id,
       members: ((d['members'] as List?) ?? const []).cast<String>(),
@@ -91,6 +103,7 @@ class Buddy {
       invitedBy: (d['invitedBy'] as String?) ?? '',
       checkins: checkins,
       targetValue: (d['targetValue'] as num?)?.toInt() ?? 1,
+      avatars: avatars,
     );
   }
 }
