@@ -11,6 +11,7 @@ import '../../data/repositories/settings_repository.dart';
 import '../../models/habit.dart';
 import '../../viewmodels/add_habit_viewmodel.dart';
 import '../widgets/common.dart';
+import 'friend_picker.dart';
 
 /// Opens the two-step "New habit" flow (or edits [existing]).
 Future<void> openAddHabit(BuildContext context, {Habit? existing}) async {
@@ -355,17 +356,7 @@ class _StepTwo extends StatelessWidget {
               if (vm.canInviteFriend) ...[
                 const SizedBox(height: 22),
                 const FieldLabel('Do it with a friend (optional)'),
-                TextField(
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  onChanged: vm.setFriendEmail,
-                  decoration: InputDecoration(
-                    hintText: "Friend's hobit email",
-                    prefixIcon: const Icon(Icons.group_outlined, color: AppColors.primary),
-                    errorText: vm.friendError,
-                    errorMaxLines: 3,
-                  ),
-                ),
+                const FriendPicker(),
                 const SizedBox(height: 6),
                 const Text(
                   'You both check in every day to grow a shared duo streak.',

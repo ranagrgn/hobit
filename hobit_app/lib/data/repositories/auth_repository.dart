@@ -9,8 +9,9 @@ class AuthRepository {
 
   final FirebaseAuth _auth;
 
-  Stream<AppUser?> authStateChanges() =>
-      _auth.authStateChanges().map(_toAppUser);
+  /// Fires on login and logout, and also when the profile changes: the name is
+  /// set just after the account is created.
+  Stream<AppUser?> authStateChanges() => _auth.userChanges().map(_toAppUser);
 
   AppUser? get currentUser => _toAppUser(_auth.currentUser);
 

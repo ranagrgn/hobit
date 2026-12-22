@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
+import '../core/friend_search.dart';
+import '../data/remote/buddy_service.dart';
 import '../viewmodels/settings_viewmodel.dart';
 import 'widgets/common.dart';
 
@@ -56,6 +58,23 @@ class SettingsView extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 10),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: _TapRow(
+              title: 'Nickname',
+              value: vm.nickname == null ? 'Choose one' : '@${vm.nickname}',
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => _NicknameDialog(initial: vm.nickname, onSave: vm.setNickname),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Friends can find you by your name or nickname.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 24),
           const SectionLabel('Notifications'),
@@ -176,6 +195,74 @@ class SettingsView extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _NicknameDialog extends StatefulWidget {
+  const _NicknameDialog({required this.initial, required this.onSave});
+
+  final String? initial;
+  final Future<void> Function(String) onSave;
+
+  @override
+  State<_NicknameDialog> createState() => _NicknameDialogState();
+}
+
+class _NicknameDialogState extends State<_NicknameDialog> {
+  late final _controller = TextEditingController(text: widget.initial ?? '');
+  String? _problem;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final problem = FriendSearch.nicknameProblem(_controller.text);
+    setState(() {
+      _problem = problem;
+      _saving = problem == null;
+    });
+    if (problem != null) return;
+    try {
+      await widget.onSave(_controller.text);
+      if (mounted) Navigator.pop(context);
+    } on BuddyException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _problem = e.message;
+        _saving = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Your nickname'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        autocorrect: false,
+        maxLength: 20,
+        onSubmitted: (_) => _save(),
+        decoration: InputDecoration(
+          prefixText: '@',
+          helperText: 'Letters, numbers and _',
+          errorText: _problem,
+          errorMaxLines: 3,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save')),
+      ],
     );
   }
 }

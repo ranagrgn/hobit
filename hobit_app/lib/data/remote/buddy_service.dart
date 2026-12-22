@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/friend_search.dart';
 import '../../models/app_user.dart';
 import '../../models/buddy.dart';
+import '../../models/friend.dart';
 
 class BuddyException implements Exception {
   BuddyException(this.message);
@@ -13,7 +15,9 @@ class BuddyException implements Exception {
 
 /// Firestore access for duo streaks.
 ///
-///   userLookup/{email}  -> { uid, name }   (lets friends find each other by email)
+///   userLookup/{email}  -> { uid, name }   (find a friend by email)
+///   profiles/{uid}      -> { name, nameKeys, nickname }   (find by name)
+///   nicknames/{name}    -> { uid }   (keeps nicknames unique)
 ///   buddies/{buddyId}   -> Buddy
 class BuddyService {
   BuddyService([FirebaseFirestore? firestore])
@@ -22,36 +26,103 @@ class BuddyService {
   final FirebaseFirestore _db;
 
   static const _timeout = Duration(seconds: 10);
+  static const _maxResults = 10;
 
   CollectionReference<Map<String, dynamic>> get _buddies => _db.collection('buddies');
 
   String newId() => _buddies.doc().id;
 
-  /// Makes the signed-in user findable by their email address.
+  CollectionReference<Map<String, dynamic>> get _profiles => _db.collection('profiles');
+
+  CollectionReference<Map<String, dynamic>> get _nicknames => _db.collection('nicknames');
+
+  /// Makes the signed-in user findable by email address and by name.
+  /// The public profile never contains the email address.
   Future<void> publishLookup(AppUser user) async {
     final email = user.email.trim().toLowerCase();
-    if (email.isEmpty) return;
-    await _db.collection('userLookup').doc(email).set({
-      'uid': user.uid,
-      'name': user.name,
-    });
+    await Future.wait([
+      if (email.isNotEmpty)
+        _db.collection('userLookup').doc(email).set({'uid': user.uid, 'name': user.name}),
+      _profiles.doc(user.uid).set({
+        'name': user.name,
+        'nameKeys': FriendSearch.keysFor(user.name),
+      }, SetOptions(merge: true)),
+    ]);
   }
 
-  Future<({String uid, String name})> findByEmail(String email) async {
-    final key = email.trim().toLowerCase();
-    final DocumentSnapshot<Map<String, dynamic>> snap;
+  Future<String?> fetchNickname(String uid) async =>
+      (await _profiles.doc(uid).get().timeout(_timeout)).data()?['nickname'] as String?;
+
+  /// Reserves [nickname] for [uid] and frees the old one. Both happen in one
+  /// transaction, so two people can never get the same nickname.
+  Future<void> setNickname(String uid, String nickname) async {
     try {
-      snap = await _db.collection('userLookup').doc(key).get().timeout(_timeout);
-    } catch (_) {
-      throw BuddyException('Inviting a friend needs an internet connection.');
+      await _db.runTransaction<void>((tx) async {
+        final profileRef = _profiles.doc(uid);
+        final claimRef = _nicknames.doc(nickname);
+        final profile = await tx.get(profileRef);
+        final claim = await tx.get(claimRef);
+        if (claim.exists && claim.data()?['uid'] != uid) {
+          throw BuddyException('@$nickname is already taken. Try another one.');
+        }
+        final old = profile.data()?['nickname'] as String?;
+        tx.set(claimRef, {'uid': uid});
+        tx.set(profileRef, {'nickname': nickname}, SetOptions(merge: true));
+        if (old != null && old != nickname) tx.delete(_nicknames.doc(old));
+      }, timeout: _timeout);
+    } on BuddyException {
+      rethrow;
+    } catch (e) {
+      throw _friendly(e, 'Could not save the nickname. Check your connection.');
     }
-    final data = snap.data();
-    if (!snap.exists || data == null) {
-      throw BuddyException(
-          'No hobit account uses $key. Ask your friend to sign up and log in once.');
-    }
-    return (uid: data['uid'] as String, name: (data['name'] as String?) ?? key);
   }
+
+  /// Finds people by full email address, "@nickname" or (part of) a name.
+  /// An empty list means that nobody was found.
+  Future<List<Friend>> search(String query) async {
+    try {
+      if (FriendSearch.isEmail(query)) return await _byEmail(query);
+      final nickname = FriendSearch.cleanNickname(query);
+      if (nickname.length < FriendSearch.minQuery) return const [];
+      final results = await Future.wait([
+        _profiles
+            .where('nickname', isGreaterThanOrEqualTo: nickname)
+            .where('nickname', isLessThan: '$nickname\uf8ff')
+            .limit(_maxResults)
+            .get(),
+        if (!query.trim().startsWith('@'))
+          _profiles
+              .where('nameKeys', arrayContains: FriendSearch.keyOf(query))
+              .limit(_maxResults)
+              .get(),
+      ]).timeout(_timeout);
+      final found = <String, Friend>{};
+      for (final doc in results.expand((r) => r.docs)) {
+        found[doc.id] = Friend(
+          uid: doc.id,
+          name: (doc.data()['name'] as String?) ?? 'hobit user',
+          nickname: doc.data()['nickname'] as String?,
+        );
+      }
+      return found.values.toList();
+    } catch (e) {
+      throw _friendly(e, 'Searching for a friend needs an internet connection.');
+    }
+  }
+
+  Future<List<Friend>> _byEmail(String email) async {
+    final key = email.trim().toLowerCase();
+    final snap = await _db.collection('userLookup').doc(key).get().timeout(_timeout);
+    final data = snap.data();
+    if (data == null) return const [];
+    return [Friend(uid: data['uid'] as String, name: (data['name'] as String?) ?? key)];
+  }
+
+  BuddyException _friendly(Object e, String fallback) =>
+      e is FirebaseException && e.code == 'permission-denied'
+          ? BuddyException('Friend search is not switched on in the cloud yet. '
+              'You can still add a friend by email.')
+          : BuddyException(fallback);
 
   Stream<List<Buddy>> watchFor(String uid) => _buddies
       .where('members', arrayContains: uid)

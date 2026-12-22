@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_dates.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../models/app_user.dart';
@@ -13,8 +14,10 @@ class SettingsViewModel extends ChangeNotifier {
     required this._habits,
     required this._settings,
     required this._notifications,
+    required this._buddies,
   }) {
     _habits.addListener(notifyListeners);
+    _buddies.addListener(notifyListeners);
     _load();
   }
 
@@ -22,6 +25,7 @@ class SettingsViewModel extends ChangeNotifier {
   final HabitRepository _habits;
   final SettingsRepository _settings;
   final NotificationService _notifications;
+  final BuddyRepository _buddies;
 
   bool _loaded = false;
   bool _dailyReminders = true;
@@ -30,6 +34,11 @@ class SettingsViewModel extends ChangeNotifier {
 
   bool get loaded => _loaded;
   AppUser? get user => _auth.currentUser;
+  String? get nickname => _buddies.nickname;
+
+  /// Throws a BuddyException with a readable reason, e.g. when it is taken.
+  Future<void> setNickname(String value) => _buddies.setNickname(value);
+
   bool get dailyReminders => _dailyReminders;
   bool get weeklySummary => _weeklySummary;
   String get reminderTimeLabel => AppDates.formatTime(_reminderTime);
@@ -106,6 +115,7 @@ class SettingsViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _habits.removeListener(notifyListeners);
+    _buddies.removeListener(notifyListeners);
     super.dispose();
   }
 }

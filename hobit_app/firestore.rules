@@ -43,6 +43,37 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
     }
 
+    // Public part of an account, used to find friends by name or nickname.
+    // It never contains an email address.
+    match /profiles/{userId} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit <= 20;
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['name', 'nameKeys', 'nickname'])
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('name', '').size() <= 100
+        && request.resource.data.get('nameKeys', []) is list
+        && request.resource.data.get('nameKeys', []).size() <= 60
+        // A nickname can only be shown by the person who reserved it.
+        && (!('nickname' in request.resource.data)
+          || getAfter(/databases/$(database)/documents/nicknames/$(request.resource.data.nickname)).data.uid == userId);
+      allow delete: if isOwner(userId);
+    }
+
+    // Keeps nicknames unique: the document id is the nickname.
+    match /nicknames/{nickname} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && nickname.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data == resource.data;
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    }
+
     // Duo streaks: only the two members can see or change them,
     // and nobody can change who the members are.
     match /buddies/{buddyId} {

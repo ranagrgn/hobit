@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_dates.dart';
+import '../core/friend_search.dart';
 import '../core/habit_progress.dart';
+import '../core/invite_message.dart';
 import '../data/remote/buddy_service.dart';
 import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
+import '../models/friend.dart';
 import '../models/habit.dart';
 
 enum ScheduleType { everyDay, weekdays, custom }
@@ -52,8 +57,15 @@ class AddHabitViewModel extends ChangeNotifier {
   String? _daysError;
   int _priority = HabitPriority.medium;
   int _target = 1;
-  String _friendEmail = '';
-  String? _friendError;
+  String _friendQuery = '';
+  Friend? _friend;
+  List<Friend> _friendResults = const [];
+  bool _searchingFriend = false;
+  String? _friendNotFound;
+  String? _friendMessage;
+  Timer? _searchTimer;
+  int _searchId = 0;
+  bool _disposed = false;
 
   bool get isEditing => _existing != null;
   int get step => _step;
@@ -70,7 +82,20 @@ class AddHabitViewModel extends ChangeNotifier {
 
   /// Daily goal: 1 = simple check box, more = counter (10 glasses, 35 prayers).
   int get target => _target;
-  String? get friendError => _friendError;
+
+  /// Friend search: the chosen friend, or the matches for the typed text.
+  Friend? get friend => _friend;
+  List<Friend> get friendResults => _friendResults;
+  bool get isSearchingFriend => _searchingFriend;
+
+  /// The text nobody was found for (shows the "invite them" card).
+  String? get friendNotFound => _friendNotFound;
+
+  /// Calm hint under the field, e.g. when offline.
+  String? get friendMessage => _friendMessage;
+
+  String get inviteText =>
+      InviteMessage.text(myName: _buddies.myName, myNickname: _buddies.nickname);
 
   /// A duo streak can only be started when creating a habit.
   bool get canInviteFriend => _existing == null;
@@ -169,12 +194,61 @@ class AddHabitViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setFriendEmail(String v) {
-    _friendEmail = v;
-    if (_friendError != null) {
-      _friendError = null;
-      notifyListeners();
+  /// Searches shortly after the user stops typing.
+  void setFriendQuery(String v) {
+    _friendQuery = v.trim();
+    _searchTimer?.cancel();
+    _searchId++; // answers for older text are ignored
+    _friendResults = const [];
+    _friendNotFound = null;
+    _friendMessage = null;
+    _searchingFriend =
+        FriendSearch.cleanNickname(_friendQuery).length >= FriendSearch.minQuery;
+    if (_searchingFriend) {
+      _searchTimer = Timer(const Duration(milliseconds: 450), searchFriend);
     }
+    notifyListeners();
+  }
+
+  Future<void> searchFriend() async {
+    _searchTimer?.cancel();
+    final id = ++_searchId;
+    final query = _friendQuery;
+    if (FriendSearch.cleanNickname(query).length < FriendSearch.minQuery) return;
+    _searchingFriend = true;
+    notifyListeners();
+    var found = const <Friend>[];
+    String? message;
+    try {
+      found = await _buddies.searchFriends(query);
+    } on BuddyException catch (e) {
+      message = e.message;
+    }
+    if (_disposed || id != _searchId) return;
+    _searchingFriend = false;
+    _friendResults = found;
+    _friendMessage = message;
+    _friendNotFound = message == null && found.isEmpty ? query : null;
+    notifyListeners();
+  }
+
+  void pickFriend(Friend? f) {
+    _searchTimer?.cancel();
+    _searchId++;
+    _friend = f;
+    _friendQuery = '';
+    _friendResults = const [];
+    _friendNotFound = null;
+    _friendMessage = null;
+    _searchingFriend = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _searchTimer?.cancel();
+    super.dispose();
   }
 
   void setReminderEnabled(bool v) {
@@ -193,6 +267,12 @@ class AddHabitViewModel extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    // Text without a chosen friend: don't silently save a solo habit.
+    if (_friend == null && _friendQuery.isNotEmpty) {
+      _friendMessage = 'Pick your friend from the list, or clear this field.';
+      notifyListeners();
+      return false;
+    }
     _saving = true;
     notifyListeners();
     try {
@@ -200,20 +280,20 @@ class AddHabitViewModel extends ChangeNotifier {
       final reminder = AppDates.timeKey(_reminderTime.hour, _reminderTime.minute);
       final e = _existing;
 
-      // Optional duo streak: validate the friend and send the invite first,
+      // Optional duo streak: send the invite first,
       // so we never save a habit that points to a missing invitation.
       String? buddyId;
-      final friend = _friendEmail.trim();
-      if (e == null && friend.isNotEmpty) {
+      final friend = _friend;
+      if (e == null && friend != null) {
         try {
           buddyId = await _buddies.invite(
-            friendEmail: friend,
+            friend: friend,
             habitTitle: _title.trim(),
             repeatDays: sortedDays,
             targetValue: _target,
           );
         } on BuddyException catch (err) {
-          _friendError = err.message;
+          _friendMessage = err.message;
           return false;
         }
       }

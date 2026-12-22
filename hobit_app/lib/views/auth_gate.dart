@@ -48,6 +48,18 @@ class _AuthGateState extends State<AuthGate> {
       return;
     }
 
+    // Same person with a new name (just registered): only update the profile.
+    if (_user?.uid == user.uid) {
+      if (_user!.name == user.name) return;
+      _user = user;
+      buddies.openForUser(user);
+      unawaited(context
+          .read<FirestoreService>()
+          .upsertUserProfile(user)
+          .catchError((Object _) {}));
+      return;
+    }
+
     setState(() {
       _user = user;
       _checking = false;

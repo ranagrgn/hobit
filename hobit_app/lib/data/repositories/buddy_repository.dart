@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../core/app_dates.dart';
+import '../../core/friend_search.dart';
 import '../../models/app_user.dart';
 import '../../models/buddy.dart';
+import '../../models/friend.dart';
 import '../remote/buddy_service.dart';
 
 /// Live list of the user's duo streaks and invitations.
@@ -16,8 +18,13 @@ class BuddyRepository extends ChangeNotifier {
   AppUser? _me;
   StreamSubscription<List<Buddy>>? _sub;
   List<Buddy> _buddies = [];
+  String? _nickname;
 
   String? get uid => _me?.uid;
+  String get myName => _me?.name ?? '';
+
+  /// My unique nickname, or null when not chosen (or not loaded) yet.
+  String? get nickname => _nickname;
 
   /// Invitations other people sent to me that I have not answered yet.
   List<Buddy> get incomingInvites => _buddies
@@ -35,13 +42,20 @@ class BuddyRepository extends ChangeNotifier {
   }
 
   void openForUser(AppUser me) {
-    if (_me?.uid == me.uid) return;
+    final old = _me;
+    if (old?.uid == me.uid) {
+      if (old!.name == me.name) return;
+      // The name arrives a moment after registration: publish it again.
+      _me = me;
+      _publish(me);
+      return;
+    }
     _sub?.cancel();
     _me = me;
     _buddies = [];
-    unawaited(_service.publishLookup(me).catchError((Object e) {
-      debugPrint('publishLookup failed: $e');
-    }));
+    _nickname = null;
+    _publish(me);
+    unawaited(_loadNickname(me.uid));
     _sub = _service.watchFor(me.uid).listen(
       (list) {
         _buddies = list;
@@ -52,28 +66,64 @@ class BuddyRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _publish(AppUser me) {
+    unawaited(_service.publishLookup(me).catchError((Object e) {
+      debugPrint('publishLookup failed: $e');
+    }));
+  }
+
+  Future<void> _loadNickname(String uid) async {
+    try {
+      final value = await _service.fetchNickname(uid);
+      if (_me?.uid != uid || value == null) return;
+      _nickname = value;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Loading the nickname failed: $e');
+    }
+  }
+
+  /// Saves a new nickname. Throws a [BuddyException] with a readable reason.
+  Future<void> setNickname(String text) async {
+    final me = _me;
+    if (me == null) throw BuddyException('Please log in again.');
+    final problem = FriendSearch.nicknameProblem(text);
+    if (problem != null) throw BuddyException(problem);
+    final value = FriendSearch.cleanNickname(text);
+    await _service.setNickname(me.uid, value);
+    if (_me?.uid != me.uid) return;
+    _nickname = value;
+    notifyListeners();
+  }
+
+  /// People matching a name, "@nickname" or email address, without myself.
+  Future<List<Friend>> searchFriends(String query) async {
+    final found = await _service.search(query);
+    return found.where((f) => f.uid != _me?.uid).toList();
+  }
+
   void closeSession() {
     _sub?.cancel();
     _sub = null;
     _me = null;
     _buddies = [];
+    _nickname = null;
     notifyListeners();
   }
 
-  /// Validates the friend's email and creates the invitation.
+  /// Creates the invitation for a friend picked in the search.
   /// Returns the new buddy id to store on the habit.
   Future<String> invite({
-    required String friendEmail,
+    required Friend friend,
     required String habitTitle,
     required List<int> repeatDays,
     int targetValue = 1,
   }) async {
     final me = _me;
     if (me == null) throw BuddyException('Please log in again.');
-    if (friendEmail.trim().toLowerCase() == me.email.trim().toLowerCase()) {
+    if (friend.uid == me.uid) {
       throw BuddyException('You cannot invite yourself.');
     }
-    final friend = await _service.findByEmail(friendEmail);
     final id = _service.newId();
     try {
       await _service.createInvite(

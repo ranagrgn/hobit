@@ -45,6 +45,7 @@ class _MainShellState extends State<MainShell> {
             habits: repo,
             settings: c.read<SettingsRepository>(),
             notifications: c.read<NotificationService>(),
+            buddies: c.read<BuddyRepository>(),
           ),
         ),
       ],
