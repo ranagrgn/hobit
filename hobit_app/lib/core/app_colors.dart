@@ -6,6 +6,8 @@ class AppColors {
   AppColors._();
 
   static const primary = Color(0xFF2C6658); // logo, primary buttons, selection
+  static const logoTick = Color(0xFFE5A93C); // tick in the logo
+  static const logoTrack = Color(0xFFCFE2D2); // unfilled part of the logo ring
   static const secondary = Color(0xFFE9F1E9); // secondary buttons, highlights
   static const background = Color(0xFFEDF4EE); // screen background
   static const card = Color(0xFFFCFCFA); // form cards

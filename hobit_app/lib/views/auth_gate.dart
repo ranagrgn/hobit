@@ -12,6 +12,7 @@ import '../models/app_user.dart';
 import '../services/notification_service.dart';
 import 'login_view.dart';
 import 'main_shell.dart';
+import 'widgets/hobit_logo.dart';
 
 /// Shows the Login screen or the signed-in app, and opens the user's local
 /// data + starts synchronisation after sign-in.
@@ -98,10 +99,7 @@ class _Splash extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'hobit',
-              style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: AppColors.primary),
-            ),
+            HobitLogo(size: 50),
             SizedBox(height: 16),
             SizedBox(
               width: 22,

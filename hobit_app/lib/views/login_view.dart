@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import 'widgets/common.dart';
+import 'widgets/hobit_logo.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -54,14 +55,9 @@ class _LoginViewState extends State<LoginView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'hobit',
-                  style: TextStyle(
-                    fontSize: 56,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1.5,
-                    color: AppColors.primary,
-                  ),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: HobitLogo(size: 64),
                 ),
                 const SizedBox(height: 8),
                 const Text(
