@@ -12,7 +12,7 @@ import '../data/repositories/habit_repository.dart';
 import '../models/friend.dart';
 import '../models/habit.dart';
 
-enum ScheduleType { everyDay, weekdays, custom }
+enum ScheduleType { everyDay, weekdays, custom, monthly, once }
 
 /// Two-step habit creation (Design Justification 1.4):
 ///   Step 1 – habit name + start date
@@ -32,7 +32,16 @@ class AddHabitViewModel extends ChangeNotifier {
       _days = {...e.repeatDays};
       _reminderEnabled = e.reminderEnabled;
       _reminderTime = _parse(e.reminderTime ?? defaultReminder);
-      _scheduleType = _typeFor(_days);
+      switch (e.repeat) {
+        case HabitRepeat.weekly:
+          _scheduleType = _typeFor(_days);
+        case HabitRepeat.monthly:
+          _scheduleType = ScheduleType.monthly;
+          _monthDay = e.monthDay;
+        case HabitRepeat.once:
+          _scheduleType = ScheduleType.once;
+          _onceDate = e.startDate;
+      }
       _priority = e.priority;
       _target = HabitProgress.goal(e.targetValue);
     } else {
@@ -50,6 +59,8 @@ class AddHabitViewModel extends ChangeNotifier {
   // New habits start with no day selected: tapping a day adds it.
   ScheduleType _scheduleType = ScheduleType.custom;
   Set<int> _days = {};
+  int? _monthDay;
+  DateTime? _onceDate;
   bool _reminderEnabled = true;
   late TimeOfDay _reminderTime;
   bool _saving = false;
@@ -73,6 +84,24 @@ class AddHabitViewModel extends ChangeNotifier {
   DateTime get startDate => _startDate;
   ScheduleType get scheduleType => _scheduleType;
   Set<int> get days => _days;
+
+  HabitRepeat get repeat => switch (_scheduleType) {
+        ScheduleType.monthly => HabitRepeat.monthly,
+        ScheduleType.once => HabitRepeat.once,
+        _ => HabitRepeat.weekly,
+      };
+
+  /// Monthly habits: suggests the day of the start date until one is picked.
+  int get monthDay => _monthDay ?? _startDate.day;
+
+  /// One-time habits: suggests the start date until a date is picked.
+  DateTime get onceDate {
+    final today = AppDates.today();
+    return _onceDate ?? (_startDate.isBefore(today) ? today : _startDate);
+  }
+
+  /// A duo streak counts weekly days, so a shared habit stays weekly.
+  bool get canUseDates => _existing?.buddyId == null;
   bool get reminderEnabled => _reminderEnabled;
   TimeOfDay get reminderTime => _reminderTime;
   bool get isSaving => _saving;
@@ -98,7 +127,7 @@ class AddHabitViewModel extends ChangeNotifier {
       InviteMessage.text(myName: _buddies.myName, myNickname: _buddies.nickname);
 
   /// A duo streak can only be started when creating a habit.
-  bool get canInviteFriend => _existing == null;
+  bool get canInviteFriend => _existing == null && repeat == HabitRepeat.weekly;
 
   /// Earliest selectable start date.
   DateTime get firstSelectableDate {
@@ -122,10 +151,8 @@ class AddHabitViewModel extends ChangeNotifier {
   String get savedMessage {
     if (isEditing) return 'Habit updated';
     final today = AppDates.today();
-    var first = _startDate.isBefore(today) ? today : _startDate;
-    for (var i = 0; i < 7 && !_days.contains(first.weekday); i++) {
-      first = AppDates.addDays(first, 1);
-    }
+    final first = _withSchedule(_newHabit('')).nextDueDate(today) ?? today;
+    if (repeat == HabitRepeat.once) return 'Saved for ${AppDates.longDate(first)}.';
     if (AppDates.isSameDay(first, today)) return 'Habit saved. You got this!';
     return 'Habit saved. It starts on ${AppDates.longDate(first)}.';
   }
@@ -152,6 +179,17 @@ class AddHabitViewModel extends ChangeNotifier {
 
   void setStartDate(DateTime d) {
     _startDate = AppDates.dateOnly(d);
+    _onceDate = null;
+    notifyListeners();
+  }
+
+  void setMonthDay(int day) {
+    _monthDay = day;
+    notifyListeners();
+  }
+
+  void setOnceDate(DateTime d) {
+    _onceDate = AppDates.dateOnly(d);
     notifyListeners();
   }
 
@@ -191,7 +229,7 @@ class AddHabitViewModel extends ChangeNotifier {
         _days = {1, 2, 3, 4, 5, 6, 7};
       case ScheduleType.weekdays:
         _days = {1, 2, 3, 4, 5};
-      case ScheduleType.custom:
+      case ScheduleType.custom || ScheduleType.monthly || ScheduleType.once:
         _days = {};
     }
     _daysError = null;
@@ -275,13 +313,13 @@ class AddHabitViewModel extends ChangeNotifier {
   }
 
   Future<bool> save() async {
-    if (_days.isEmpty) {
+    if (repeat == HabitRepeat.weekly && _days.isEmpty) {
       _daysError = 'Choose at least one day';
       notifyListeners();
       return false;
     }
     // Text without a chosen friend: don't silently save a solo habit.
-    if (_friend == null && _friendQuery.isNotEmpty) {
+    if (canInviteFriend && _friend == null && _friendQuery.isNotEmpty) {
       _friendMessage = 'Pick your friend from the list, or clear this field.';
       notifyListeners();
       return false;
@@ -289,7 +327,6 @@ class AddHabitViewModel extends ChangeNotifier {
     _saving = true;
     notifyListeners();
     try {
-      final sortedDays = _days.toList()..sort();
       final reminder = AppDates.timeKey(_reminderTime.hour, _reminderTime.minute);
       final e = _existing;
 
@@ -297,12 +334,12 @@ class AddHabitViewModel extends ChangeNotifier {
       // so we never save a habit that points to a missing invitation.
       String? buddyId;
       final friend = _friend;
-      if (e == null && friend != null) {
+      if (canInviteFriend && friend != null) {
         try {
           buddyId = await _buddies.invite(
             friend: friend,
             habitTitle: _title.trim(),
-            repeatDays: sortedDays,
+            repeatDays: _sortedDays,
             targetValue: _target,
           );
         } on BuddyException catch (err) {
@@ -311,29 +348,14 @@ class AddHabitViewModel extends ChangeNotifier {
         }
       }
 
-      final habit = e == null
-          ? Habit(
-              id: _repo.newHabitId(),
-              ownerId: _repo.uid ?? '',
-              title: _title.trim(),
-              repeatDays: sortedDays,
-              reminderTime: reminder,
-              reminderEnabled: _reminderEnabled,
-              startDate: _startDate,
-              updatedAt: DateTime.now().millisecondsSinceEpoch,
-              priority: _priority,
-              targetValue: _target,
-              buddyId: buddyId,
-            )
-          : e.copyWith(
-              title: _title.trim(),
-              repeatDays: sortedDays,
-              reminderTime: reminder,
-              reminderEnabled: _reminderEnabled,
-              startDate: _startDate,
-              priority: _priority,
-              targetValue: _target,
-            );
+      final base = e ?? _newHabit(_repo.newHabitId()).copyWith(buddyId: buddyId);
+      final habit = _withSchedule(base).copyWith(
+        title: _title.trim(),
+        reminderTime: reminder,
+        reminderEnabled: _reminderEnabled,
+        priority: _priority,
+        targetValue: _target,
+      );
       await _repo.saveHabit(habit);
       return true;
     } finally {
@@ -341,6 +363,24 @@ class AddHabitViewModel extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  List<int> get _sortedDays => _days.toList()..sort();
+
+  Habit _newHabit(String id) => Habit(
+        id: id,
+        ownerId: _repo.uid ?? '',
+        title: _title.trim(),
+        repeatDays: const [],
+        startDate: _startDate,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      );
+
+  Habit _withSchedule(Habit h) => h.copyWith(
+        repeat: repeat,
+        repeatDays: _sortedDays,
+        monthDay: monthDay,
+        startDate: repeat == HabitRepeat.once ? onceDate : _startDate,
+      );
 
   static ScheduleType _typeFor(Set<int> days) {
     if (days.length == 7) return ScheduleType.everyDay;

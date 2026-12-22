@@ -14,6 +14,22 @@ class HabitPriority {
   }
 }
 
+/// How a habit repeats.
+enum HabitRepeat {
+  /// On the chosen weekdays, every week ([Habit.repeatDays]).
+  weekly,
+
+  /// On one day of every month ([Habit.monthDay]).
+  monthly,
+
+  /// Only once, on [Habit.startDate].
+  once;
+
+  /// Records saved before this field existed are weekly.
+  static HabitRepeat parse(Object? name) =>
+      values.firstWhere((r) => r.name == name, orElse: () => weekly);
+}
+
 /// A recurring habit owned by one user.
 ///
 /// Fields follow the Milestone 1 data model:
@@ -27,6 +43,8 @@ class Habit {
     this.category = 'General',
     this.targetValue = 1,
     required this.repeatDays,
+    this.repeat = HabitRepeat.weekly,
+    this.monthDay = 1,
     this.reminderTime,
     this.reminderEnabled = false,
     required this.startDate,
@@ -44,8 +62,14 @@ class Habit {
   final String category;
   final int targetValue;
 
-  /// ISO weekdays: 1 = Monday ... 7 = Sunday.
+  /// ISO weekdays: 1 = Monday ... 7 = Sunday. Empty unless [repeat] is weekly.
   final List<int> repeatDays;
+
+  final HabitRepeat repeat;
+
+  /// Day of the month (1-31) for monthly habits. In a shorter month the last
+  /// day is used, so a payment on the 31st is never skipped.
+  final int monthDay;
 
   /// "HH:mm" (24h) or null.
   final String? reminderTime;
@@ -72,10 +96,35 @@ class Habit {
 
   bool isDueOn(DateTime day) {
     final d = AppDates.dateOnly(day);
-    return isActive && !d.isBefore(startDate) && repeatDays.contains(d.weekday);
+    if (!isActive || d.isBefore(startDate)) return false;
+    return switch (repeat) {
+      HabitRepeat.weekly => repeatDays.contains(d.weekday),
+      HabitRepeat.monthly => d == _dateInMonth(d.year, d.month),
+      HabitRepeat.once => d == startDate,
+    };
+  }
+
+  DateTime _dateInMonth(int year, int month) {
+    final last = AppDates.daysInMonth(year, month);
+    return DateTime(year, month, monthDay > last ? last : monthDay);
+  }
+
+  /// First day on or after [from] on which the habit is due, or null when
+  /// there is none (a one-time habit in the past).
+  DateTime? nextDueDate(DateTime from) {
+    var day = AppDates.dateOnly(from);
+    if (day.isBefore(startDate)) day = startDate;
+    // 31 days always contain a weekly and a monthly date.
+    for (var i = 0; i <= 31; i++) {
+      if (isDueOn(day)) return day;
+      day = AppDates.addDays(day, 1);
+    }
+    return null;
   }
 
   String get scheduleLabel {
+    if (repeat == HabitRepeat.monthly) return 'Monthly on the ${AppDates.ordinal(monthDay)}';
+    if (repeat == HabitRepeat.once) return AppDates.mediumDate(startDate);
     final days = [...repeatDays]..sort();
     if (days.length == 7) return 'Every day';
     if (days.length == 5 && days.every((d) => d <= 5)) return 'Weekdays';
@@ -101,6 +150,8 @@ class Habit {
     String? category,
     int? targetValue,
     List<int>? repeatDays,
+    HabitRepeat? repeat,
+    int? monthDay,
     String? reminderTime,
     bool clearReminderTime = false,
     bool? reminderEnabled,
@@ -120,6 +171,8 @@ class Habit {
       category: category ?? this.category,
       targetValue: targetValue ?? this.targetValue,
       repeatDays: repeatDays ?? this.repeatDays,
+      repeat: repeat ?? this.repeat,
+      monthDay: monthDay ?? this.monthDay,
       reminderTime: clearReminderTime ? null : (reminderTime ?? this.reminderTime),
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
       startDate: startDate ?? this.startDate,
@@ -141,6 +194,8 @@ class Habit {
         'category': category,
         'target_value': targetValue,
         'repeat_days': repeatDays.join(','),
+        'repeat_type': repeat.name,
+        'month_day': monthDay,
         'reminder_time': reminderTime,
         'reminder_enabled': reminderEnabled ? 1 : 0,
         'start_date': AppDates.key(startDate),
@@ -159,6 +214,8 @@ class Habit {
         category: (row['category'] as String?) ?? 'General',
         targetValue: (row['target_value'] as int?) ?? 1,
         repeatDays: _parseDays(row['repeat_days'] as String?),
+        repeat: HabitRepeat.parse(row['repeat_type']),
+        monthDay: (row['month_day'] as int?) ?? 1,
         reminderTime: row['reminder_time'] as String?,
         reminderEnabled: (row['reminder_enabled'] as int? ?? 0) == 1,
         startDate: AppDates.parseKey(row['start_date'] as String),
@@ -178,6 +235,8 @@ class Habit {
         'category': category,
         'targetValue': targetValue,
         'repeatDays': repeatDays,
+        'repeat': repeat.name,
+        'monthDay': monthDay,
         'reminderTime': reminderTime,
         'reminderEnabled': reminderEnabled,
         'startDate': AppDates.key(startDate),
@@ -198,6 +257,8 @@ class Habit {
         repeatDays: ((d['repeatDays'] as List?) ?? const [])
             .map((e) => (e as num).toInt())
             .toList(),
+        repeat: HabitRepeat.parse(d['repeat']),
+        monthDay: (d['monthDay'] as num?)?.toInt() ?? 1,
         reminderTime: d['reminderTime'] as String?,
         reminderEnabled: (d['reminderEnabled'] as bool?) ?? false,
         startDate: AppDates.parseKey(

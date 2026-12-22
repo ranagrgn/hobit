@@ -57,6 +57,18 @@ class AppDates {
   static String longDate(DateTime d) =>
       '${weekdayLong[d.weekday - 1]}, ${d.day} ${monthNames[d.month - 1]} ${d.year}';
 
+  /// "Mon, 28 Dec 2026"
+  static String mediumDate(DateTime d) =>
+      '${weekdayMedium[d.weekday - 1]}, ${shortDate(d)}';
+
+  static int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
+
+  /// 1 -> "1st", 20 -> "20th", 23 -> "23rd"
+  static String ordinal(int n) {
+    if (n >= 11 && n <= 13) return '${n}th';
+    return switch (n % 10) { 1 => '${n}st', 2 => '${n}nd', 3 => '${n}rd', _ => '${n}th' };
+  }
+
   /// "11 Nov 2026"
   static String shortDate(DateTime d) =>
       '${d.day} ${monthNames[d.month - 1].substring(0, 3)} ${d.year}';

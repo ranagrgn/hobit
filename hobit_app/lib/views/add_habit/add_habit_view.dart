@@ -202,7 +202,7 @@ class _StepOneState extends State<_StepOne> {
               SizedBox(height: context.fit(20, 14)),
               const FieldLabel('Start date'),
               if (context.isCompact)
-                _DateRow(date: vm.startDate, onTap: () => _pickDate(vm))
+                _DateRow(label: _dayText(vm.startDate), onTap: () => _pickDate(vm))
               else ...[
                 AppCard(
                   padding: const EdgeInsets.all(4),
@@ -250,6 +250,69 @@ class _StepTwo extends StatelessWidget {
     if (t != null) vm.setReminderTime(t);
   }
 
+  Future<void> _pickOnceDate(BuildContext context, AddHabitViewModel vm) async {
+    final today = AppDates.today();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: vm.onceDate,
+      firstDate: vm.onceDate.isBefore(today) ? vm.onceDate : today,
+      lastDate: AppDates.addDays(today, 365),
+    );
+    if (date != null) vm.setOnceDate(date);
+  }
+
+  Future<void> _pickMonthDay(BuildContext context, AddHabitViewModel vm) async {
+    final day = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: AppColors.card,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _MonthDaySheet(selected: vm.monthDay),
+    );
+    if (day != null) vm.setMonthDay(day);
+  }
+
+  Widget _scheduleRow(AddHabitViewModel vm, List<(ScheduleType, String)> options) => Row(
+        children: [
+          for (final (type, label) in options)
+            Expanded(
+              child: _Segment(
+                label: label,
+                selected: vm.scheduleType == type,
+                onTap: () => vm.setScheduleType(type),
+              ),
+            ),
+        ],
+      );
+
+  List<Widget> _weekdayFields(BuildContext context, AddHabitViewModel vm) => [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var wd = 1; wd <= 7; wd++)
+              _DayChip(
+                label: AppDates.weekdayMedium[wd - 1],
+                fullLabel: AppDates.weekdayLong[wd - 1],
+                selected: vm.days.contains(wd),
+                onTap: () => vm.toggleDay(wd),
+              ),
+          ],
+        ),
+        SizedBox(height: context.fit(8, 6)),
+        Text(
+          vm.daysError ?? vm.daysPerWeekLabel,
+          style: TextStyle(
+            fontSize: context.fit(12, 13),
+            fontWeight: FontWeight.w600,
+            color: vm.daysError != null
+                ? AppColors.error
+                : vm.days.isEmpty
+                    ? AppColors.textSecondary
+                    : AppColors.primary,
+          ),
+        ),
+      ];
+
   Future<void> _save(BuildContext context, AddHabitViewModel vm) async {
     final ok = await vm.save();
     if (!ok || !context.mounted) return;
@@ -270,7 +333,9 @@ class _StepTwo extends StatelessWidget {
             children: [
               ScreenHeader(
                 title: 'Find your rhythm.',
-                subtitle: '“${vm.title.trim()}” · from ${AppDates.shortDate(vm.startDate)}',
+                subtitle: vm.repeat == HabitRepeat.once
+                    ? '“${vm.title.trim()}”'
+                    : '“${vm.title.trim()}” · from ${AppDates.shortDate(vm.startDate)}',
                 onBack: vm.back,
               ),
               SizedBox(height: context.fit(16, 10)),
@@ -279,49 +344,43 @@ class _StepTwo extends StatelessWidget {
               const FieldLabel('Schedule'),
               AppCard(
                 padding: context.fit(const EdgeInsets.all(6), const EdgeInsets.all(4)),
-                child: Row(
+                child: Column(
                   children: [
-                    for (final (type, label) in [
+                    _scheduleRow(vm, const [
                       (ScheduleType.everyDay, 'Every day'),
                       (ScheduleType.weekdays, 'Weekdays'),
                       (ScheduleType.custom, 'Pick days'),
-                    ])
-                      Expanded(
-                        child: _Segment(
-                          label: label,
-                          selected: vm.scheduleType == type,
-                          onTap: () => vm.setScheduleType(type),
-                        ),
-                      ),
+                    ]),
+                    if (vm.canUseDates)
+                      _scheduleRow(vm, const [
+                        (ScheduleType.monthly, 'Every month'),
+                        (ScheduleType.once, 'One time'),
+                      ]),
                   ],
                 ),
               ),
               SizedBox(height: context.fit(14, 10)),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (var wd = 1; wd <= 7; wd++)
-                    _DayChip(
-                      label: AppDates.weekdayMedium[wd - 1],
-                      fullLabel: AppDates.weekdayLong[wd - 1],
-                      selected: vm.days.contains(wd),
-                      onTap: () => vm.toggleDay(wd),
+              ...switch (vm.repeat) {
+                HabitRepeat.weekly => _weekdayFields(context, vm),
+                HabitRepeat.monthly => [
+                    _DateRow(
+                      label: 'On the ${AppDates.ordinal(vm.monthDay)}',
+                      onTap: () => _pickMonthDay(context, vm),
                     ),
-                ],
-              ),
-              SizedBox(height: context.fit(8, 6)),
-              Text(
-                vm.daysError ?? vm.daysPerWeekLabel,
-                style: TextStyle(
-                  fontSize: context.fit(12, 13),
-                  fontWeight: FontWeight.w600,
-                  color: vm.daysError != null
-                      ? AppColors.error
-                      : vm.days.isEmpty
-                          ? AppColors.textSecondary
-                          : AppColors.primary,
-                ),
-              ),
+                    SizedBox(height: context.fit(8, 6)),
+                    _Hint(vm.monthDay > 28
+                        ? 'In shorter months: on the last day of the month.'
+                        : 'Repeats every month.'),
+                  ],
+                HabitRepeat.once => [
+                    _DateRow(
+                      label: _dayText(vm.onceDate),
+                      onTap: () => _pickOnceDate(context, vm),
+                    ),
+                    SizedBox(height: context.fit(8, 6)),
+                    const _Hint('Only on this day. It does not repeat.'),
+                  ],
+              },
               SizedBox(height: context.fit(22, 14)),
               const FieldLabel('Reminder'),
               AppCard(
@@ -393,11 +452,68 @@ class _StepTwo extends StatelessWidget {
   }
 }
 
-/// The chosen start date; tapping it opens the calendar.
-class _DateRow extends StatelessWidget {
-  const _DateRow({required this.date, required this.onTap});
+String _dayText(DateTime d) =>
+    AppDates.isSameDay(d, AppDates.today()) ? 'Today' : AppDates.longDate(d);
 
-  final DateTime date;
+class _Hint extends StatelessWidget {
+  const _Hint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+      );
+}
+
+/// Days 1 to 31; returns the tapped day.
+class _MonthDaySheet extends StatelessWidget {
+  const _MonthDaySheet({required this.selected});
+
+  final int selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Which day of the month?',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: 7 * 42 + 6 * 6, // seven circles per row, like a calendar
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (var d = 1; d <= 31; d++)
+                    _DayChip(
+                      label: '$d',
+                      fullLabel: AppDates.ordinal(d),
+                      selected: d == selected,
+                      onTap: () => Navigator.pop(context, d),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The chosen date; tapping it opens the picker.
+class _DateRow extends StatelessWidget {
+  const _DateRow({required this.label, required this.onTap});
+
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -416,7 +532,7 @@ class _DateRow extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  AppDates.isSameDay(date, AppDates.today()) ? 'Today' : AppDates.longDate(date),
+                  label,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),

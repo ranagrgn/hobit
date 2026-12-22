@@ -21,13 +21,14 @@ class LocalDatabase {
     final dir = await getDatabasesPath();
     _db = await openDatabase(
       p.join(dir, 'hobit.db'),
-      version: 2,
+      version: 3,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute('ALTER TABLE habits ADD COLUMN priority INTEGER NOT NULL DEFAULT 1');
           await db.execute('ALTER TABLE habits ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
           await db.execute('ALTER TABLE habits ADD COLUMN buddy_id TEXT');
         }
+        if (oldVersion < 3) await _addRepeatColumns(db);
       },
       onCreate: (db, version) async {
         await db.execute('''
@@ -38,6 +39,8 @@ class LocalDatabase {
             category TEXT,
             target_value INTEGER NOT NULL DEFAULT 1,
             repeat_days TEXT NOT NULL,
+            repeat_type TEXT NOT NULL DEFAULT 'weekly',
+            month_day INTEGER NOT NULL DEFAULT 1,
             reminder_time TEXT,
             reminder_enabled INTEGER NOT NULL DEFAULT 0,
             start_date TEXT NOT NULL,
@@ -76,6 +79,19 @@ class LocalDatabase {
             'CREATE INDEX idx_completions_owner ON completions(owner_id, local_date)');
       },
     );
+  }
+
+  /// Existing habits become 'weekly', which is what they were. The columns may
+  /// already exist: installing an older build and then this one again lowers
+  /// the version number but keeps the table.
+  static Future<void> _addRepeatColumns(Database db) async {
+    final columns = (await db.rawQuery('PRAGMA table_info(habits)')).map((c) => c['name']).toSet();
+    if (!columns.contains('repeat_type')) {
+      await db.execute("ALTER TABLE habits ADD COLUMN repeat_type TEXT NOT NULL DEFAULT 'weekly'");
+    }
+    if (!columns.contains('month_day')) {
+      await db.execute('ALTER TABLE habits ADD COLUMN month_day INTEGER NOT NULL DEFAULT 1');
+    }
   }
 
   // ---------- Habits ----------

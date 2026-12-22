@@ -187,6 +187,14 @@ class HomeView extends StatelessWidget {
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
         ),
+      if (vm.comingUp.isNotEmpty) ...[
+        SizedBox(height: context.fit(18, 10)),
+        const FieldLabel('Coming up'),
+        for (final (:habit, :date) in vm.comingUp) ...[
+          _ComingUpRow(habit: habit, date: date, onTap: () => vm.selectDay(date)),
+          const SizedBox(height: 6),
+        ],
+      ],
     ];
   }
 
@@ -212,7 +220,9 @@ class HomeView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  '${habit.subtitle} · since ${AppDates.shortDate(habit.startDate)}',
+                  habit.repeat == HabitRepeat.once
+                      ? habit.subtitle
+                      : '${habit.subtitle} · since ${AppDates.shortDate(habit.startDate)}',
                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ),
@@ -275,6 +285,53 @@ class HomeView extends StatelessWidget {
           label: 'Undo',
           textColor: AppColors.secondary,
           onPressed: () => vm.undoDelete(habit),
+        ),
+      ),
+    );
+  }
+}
+
+/// A monthly or one-time habit waiting for its day; tapping it opens that day.
+class _ComingUpRow extends StatelessWidget {
+  const _ComingUpRow({required this.habit, required this.date, required this.onTap});
+
+  final Habit habit;
+  final DateTime date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: [
+              Icon(
+                habit.repeat == HabitRepeat.monthly ? Icons.event_repeat : Icons.event,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  habit.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                AppDates.mediumDate(date),
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -73,6 +73,20 @@ class HomeViewModel extends ChangeNotifier {
     return list;
   }
 
+  /// Monthly and one-time habits that are not due today, soonest first.
+  /// Without this list they would be out of sight until their day.
+  List<({Habit habit, DateTime date})> get comingUp {
+    if (!isToday) return const [];
+    final tomorrow = AppDates.addDays(today, 1);
+    final list = <({Habit habit, DateTime date})>[];
+    for (final h in _repo.habits) {
+      if (h.repeat == HabitRepeat.weekly || h.isDueOn(today) || _hidden.contains(h.id)) continue;
+      final date = h.nextDueDate(tomorrow);
+      if (date != null) list.add((habit: h, date: date));
+    }
+    return list..sort((a, b) => a.date.compareTo(b.date));
+  }
+
   bool isDone(Habit h) => _repo.isCompleted(h.id, _selectedDay);
 
   /// Daily goal of a habit (1 for a simple check box).
