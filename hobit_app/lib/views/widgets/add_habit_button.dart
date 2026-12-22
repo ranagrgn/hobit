@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,19 +8,20 @@ import 'package:flutter/services.dart';
 import '../../core/app_colors.dart';
 import '../../core/screen_fit.dart';
 
-/// The big "Add habit" button on Home. Every few seconds it plays a short
-/// burst: it wobbles, its colour warms up, the plus spins and dots fly out.
+/// The big "Add habit" button on Home. Every few seconds the ring of the logo
+/// draws itself around the plus and the button beats once. A tap closes the
+/// ring and turns the plus into a tick: start, complete.
 /// It stays still when the phone asks for less motion.
 class AddHabitButton extends StatefulWidget {
   const AddHabitButton({
     super.key,
     required this.onPressed,
-    this.pause = const Duration(seconds: 4),
+    this.pause = const Duration(milliseconds: 2500),
   });
 
   final VoidCallback onPressed;
 
-  /// Rest between two bursts.
+  /// Rest between two rings.
   final Duration pause;
 
   @override
@@ -27,10 +29,10 @@ class AddHabitButton extends StatefulWidget {
 }
 
 class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStateMixin {
-  late final AnimationController _burst = AnimationController(
+  late final AnimationController _loop = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  )..addStatusListener(_onBurstStatus);
+    duration: const Duration(milliseconds: 2400),
+  )..addStatusListener(_onLoopStatus);
 
   late final AnimationController _press = AnimationController(
     vsync: this,
@@ -38,56 +40,84 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
     reverseDuration: const Duration(milliseconds: 260),
   );
 
-  late final Animation<double> _wobble = TweenSequence<double>([
-    TweenSequenceItem(tween: _ease(1, 0.95), weight: 12),
-    TweenSequenceItem(tween: _ease(0.95, 1.05), weight: 18),
-    TweenSequenceItem(tween: _ease(1.05, 0.985), weight: 16),
-    TweenSequenceItem(tween: _ease(0.985, 1.015), weight: 14),
-    TweenSequenceItem(tween: _ease(1.015, 1), weight: 14),
-    TweenSequenceItem(tween: ConstantTween(1), weight: 26),
-  ]).animate(_burst);
+  /// Plus to tick after a tap.
+  late final AnimationController _tick = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+  )..addStatusListener(_onTickStatus);
 
-  late final Animation<double> _spin = CurvedAnimation(
-    parent: _burst,
-    curve: const Interval(0.1, 0.85, curve: Curves.easeOutBack),
+  /// The old ring fades while the new one is drawn.
+  late final Animation<double> _fadeOut = CurvedAnimation(
+    parent: _loop,
+    curve: const Interval(0, 0.16, curve: Curves.easeOut),
   );
+  late final Animation<double> _draw = CurvedAnimation(
+    parent: _loop,
+    curve: const Interval(0.12, 0.7, curve: Curves.easeInOutCubic),
+  );
+  late final Animation<double> _beat = TweenSequence<double>([
+    TweenSequenceItem(tween: ConstantTween(1), weight: 68),
+    TweenSequenceItem(tween: _ease(1, 1.045), weight: 10),
+    TweenSequenceItem(tween: _ease(1.045, 1), weight: 22),
+  ]).animate(_loop);
 
   Timer? _next;
 
   static Animatable<double> _ease(double from, double to) =>
       Tween(begin: from, end: to).chain(CurveTween(curve: Curves.easeInOut));
 
+  bool get _still => MediaQuery.disableAnimationsOf(context);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (_still) {
       _next?.cancel();
       _next = null;
-      _burst.reset();
-    } else if (_next == null && !_burst.isAnimating) {
+      _loop.reset();
+    } else if (_next == null && !_loop.isAnimating) {
       _schedule(const Duration(milliseconds: 700));
     }
   }
 
   void _schedule(Duration wait) {
     _next?.cancel();
-    _next = Timer(wait, () => _burst.forward(from: 0));
+    _next = Timer(wait, () => _loop.forward(from: 0));
   }
 
-  void _onBurstStatus(AnimationStatus status) {
+  void _onLoopStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) _schedule(widget.pause);
   }
 
   void _tap() {
+    if (_tick.value > 0) return; // already opening
     HapticFeedback.mediumImpact();
+    if (_still) {
+      widget.onPressed();
+      return;
+    }
+    _next?.cancel();
+    _loop.stop();
+    _tick.forward();
+  }
+
+  void _onTickStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
     widget.onPressed();
+    // Back to a plus once the next screen covers the button.
+    _next = Timer(const Duration(milliseconds: 600), () {
+      _loop.reset();
+      _tick.reset();
+      if (!_still) _schedule(widget.pause);
+    });
   }
 
   @override
   void dispose() {
     _next?.cancel();
-    _burst.dispose();
+    _loop.dispose();
     _press.dispose();
+    _tick.dispose();
     super.dispose();
   }
 
@@ -106,11 +136,10 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
           onTap: _tap,
           child: RepaintBoundary(
             child: AnimatedBuilder(
-              animation: Listenable.merge([_burst, _press]),
-              builder: (context, _) => Transform.scale(
-                scale: _wobble.value * (1 - 0.06 * _press.value),
-                child: _buildPill(height),
-              ),
+              animation: Listenable.merge([_loop, _press, _tick]),
+              builder: (context, child) =>
+                  Transform.scale(scale: _beat.value * (1 - 0.05 * _press.value), child: child),
+              child: _buildPill(height),
             ),
           ),
         ),
@@ -119,27 +148,15 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
   }
 
   Widget _buildPill(double height) {
-    // 0 at rest, 1 in the middle of a burst.
-    final glow = math.sin(math.pi * _burst.value);
-    final badge = height * 0.58;
     return Container(
       height: height,
       decoration: BoxDecoration(
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(height / 2),
-        gradient: LinearGradient(
-          colors: [
-            Color.lerp(AppColors.primary, const Color(0xFF1F8A70), glow)!,
-            Color.lerp(const Color(0xFF3B8472), const Color(0xFF2FA084), glow)!,
-          ],
-        ),
         boxShadow: [
           BoxShadow(
-            color: Color.lerp(
-              AppColors.primary.withValues(alpha: 0.25),
-              AppColors.logoTick.withValues(alpha: 0.7),
-              glow,
-            )!,
-            blurRadius: 10 + 12 * glow,
+            color: AppColors.primary.withValues(alpha: 0.28),
+            blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
@@ -147,15 +164,14 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CustomPaint(
-            painter: _SparkPainter(_burst.value),
-            child: Transform.rotate(
-              angle: math.pi * _spin.value,
-              child: Container(
-                width: badge,
-                height: badge,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.logoTick),
-                child: Icon(Icons.add_rounded, size: badge * 0.8, color: AppColors.textPrimary),
+          AnimatedBuilder(
+            animation: Listenable.merge([_loop, _tick]),
+            builder: (_, _) => CustomPaint(
+              size: Size.square(height * 0.62),
+              painter: _RingPainter(
+                oldRing: _loop.value == 0 ? 1 : 1 - _fadeOut.value,
+                ring: math.max(_draw.value, _tick.value),
+                tick: Curves.easeInOut.transform(_tick.value),
               ),
             ),
           ),
@@ -174,31 +190,44 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
   }
 }
 
-/// Small dots that fly out from behind the plus and fade.
-class _SparkPainter extends CustomPainter {
-  const _SparkPainter(this.progress);
+/// A white ring with a plus that can turn into a tick.
+class _RingPainter extends CustomPainter {
+  const _RingPainter({required this.oldRing, required this.ring, required this.tick});
 
-  final double progress;
+  /// Opacity of the full ring from the last round.
+  final double oldRing;
 
-  static const _colors = [AppColors.logoTick, Colors.white, AppColors.logoTrack];
+  /// Drawn part of the new ring, 0 to 1.
+  final double ring;
+
+  /// 0 is a plus, 1 is a tick.
+  final double tick;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = ((progress - 0.15) / 0.6).clamp(0.0, 1.0);
-    if (t == 0 || t == 1) return;
     final center = size.center(Offset.zero);
-    final distance = size.width * (0.5 + 0.75 * Curves.easeOut.transform(t));
-    for (var i = 0; i < 10; i++) {
-      final angle = 2 * math.pi * i / 10;
-      final reach = distance * (i.isEven ? 1 : 0.8);
-      canvas.drawCircle(
-        center + Offset(math.cos(angle), math.sin(angle)) * reach,
-        (i.isEven ? 3.2 : 2.2) * (1 - 0.5 * t),
-        Paint()..color = _colors[i % 3].withValues(alpha: 1 - t),
-      );
+    final unit = size.width / 2;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = unit * 0.17;
+    final circle = Rect.fromCircle(center: center, radius: unit * 0.9);
+
+    canvas.drawOval(circle, stroke..color = Colors.white.withValues(alpha: 0.25 + 0.75 * oldRing));
+    stroke.color = Colors.white;
+    if (ring > 0) {
+      canvas.drawArc(circle, -math.pi / 2, 2 * math.pi * ring, false, stroke);
     }
+
+    Offset at(double x, double y) => center + Offset(x, y) * unit;
+    void line(Offset plusA, Offset plusB, Offset tickA, Offset tickB) =>
+        canvas.drawLine(Offset.lerp(plusA, tickA, tick)!, Offset.lerp(plusB, tickB, tick)!, stroke);
+    stroke.strokeWidth = unit * lerpDouble(0.17, 0.2, tick)!;
+    line(at(-0.4, 0), at(0.4, 0), at(-0.4, 0.04), at(-0.1, 0.32));
+    line(at(0, 0.4), at(0, -0.4), at(-0.1, 0.32), at(0.42, -0.26));
   }
 
   @override
-  bool shouldRepaint(_SparkPainter old) => old.progress != progress;
+  bool shouldRepaint(_RingPainter old) =>
+      old.oldRing != oldRing || old.ring != ring || old.tick != tick;
 }

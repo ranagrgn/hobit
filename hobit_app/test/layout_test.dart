@@ -266,6 +266,26 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
+  testWidgets('tapping the add button shows the tick first and opens once', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Center(child: AddHabitButton(onPressed: () => opened++)),
+    ));
+    await tester.tap(find.byType(AddHabitButton));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byType(AddHabitButton));
+    expect(opened, 0);
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+
+    // Ready for the next habit.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byType(AddHabitButton));
+    await tester.pumpAndSettle();
+    expect(opened, 2);
+  });
+
   testWidgets('one day makes an "every Monday" habit', (tester) async {
     _iPhone16(tester);
     final repo = await _openRepo();
