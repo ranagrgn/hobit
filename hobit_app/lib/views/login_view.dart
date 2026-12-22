@@ -19,6 +19,10 @@ class _LoginViewState extends State<LoginView> {
   final _password = TextEditingController();
   bool _obscure = true;
 
+  // Stays off until the first failed submit, then re-checks while typing so an
+  // error disappears as soon as the field is corrected.
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
+
   @override
   void dispose() {
     _name.dispose();
@@ -29,7 +33,10 @@ class _LoginViewState extends State<LoginView> {
 
   Future<void> _submit(AuthViewModel vm) async {
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
+      return;
+    }
     await vm.submit(name: _name.text, email: _email.text, password: _password.text);
   }
 
@@ -43,6 +50,7 @@ class _LoginViewState extends State<LoginView> {
           padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
           child: Form(
             key: _formKey,
+            autovalidateMode: _autovalidate,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
