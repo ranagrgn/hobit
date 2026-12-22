@@ -131,7 +131,7 @@ class HomeView extends StatelessWidget {
       else
         for (final h in habits) ...[
           Dismissible(
-            key: ValueKey('habit-${h.id}'),
+            key: ValueKey('habit-${vm.tileKey(h)}'),
             direction: DismissDirection.endToStart,
             background: Container(
               alignment: Alignment.centerRight,
@@ -146,6 +146,7 @@ class HomeView extends StatelessWidget {
             onDismissed: (_) => _delete(context, vm, h),
             child: HabitTile(
               habit: h,
+              animateIn: vm.justMoved(h),
               done: vm.isDone(h),
               enabled: !vm.isFuture,
               duoText: vm.duoInfo(h)?.text,

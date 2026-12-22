@@ -28,6 +28,21 @@ class HomeViewModel extends ChangeNotifier {
   /// Habits removed in the UI right away (swipe), before the async delete ends.
   final Set<String> _hidden = {};
 
+  /// How long a freshly completed habit stays where it is (so the check
+  /// animation can be seen) before it slides down to the finished group.
+  static const settleDelay = Duration(milliseconds: 900);
+
+  /// Habits that were just checked and have not moved down yet.
+  final Set<String> _settling = {};
+
+  /// How many times each habit has moved down. It becomes part of the tile's
+  /// key, so a moved tile is rebuilt at its new place and plays its entrance.
+  final Map<String, int> _moves = {};
+
+  /// Habits that moved a moment ago (they play the entrance animation).
+  final Set<String> _justMoved = {};
+  bool _disposed = false;
+
   DateTime get selectedDay => _selectedDay;
   DateTime get today => AppDates.today();
   bool get isToday => AppDates.isSameDay(_selectedDay, today);
@@ -47,9 +62,9 @@ class HomeViewModel extends ChangeNotifier {
         .where((h) => h.isDueOn(_selectedDay) && !_hidden.contains(h.id))
         .toList();
     list.sort((a, b) {
-      // unfinished first, then alphabetical
-      final da = isDone(a) ? 1 : 0;
-      final db = isDone(b) ? 1 : 0;
+      // unfinished first (a just-checked habit waits a moment)
+      final da = _isSettledDone(a) ? 1 : 0;
+      final db = _isSettledDone(b) ? 1 : 0;
       if (da != db) return da - db;
       // then most important first
       if (a.priority != b.priority) return b.priority - a.priority;
@@ -66,9 +81,24 @@ class HomeViewModel extends ChangeNotifier {
   /// How many times the habit was done on the selected day.
   int countOf(Habit h) => _repo.countOn(h.id, _selectedDay);
 
-  Future<void> increment(Habit h) => _repo.setCount(h, _selectedDay, countOf(h) + 1);
+  Future<void> increment(Habit h) async {
+    final next = countOf(h) + 1;
+    if (!isDone(h) && next >= targetOf(h)) _settleLater(h.id);
+    await _repo.setCount(h, _selectedDay, next);
+  }
 
-  Future<void> decrement(Habit h) => _repo.setCount(h, _selectedDay, countOf(h) - 1);
+  Future<void> decrement(Habit h) async {
+    _settling.remove(h.id);
+    await _repo.setCount(h, _selectedDay, countOf(h) - 1);
+  }
+
+  bool _isSettledDone(Habit h) => isDone(h) && !_settling.contains(h.id);
+
+  /// Key for the habit's row: changes once when the row moves down.
+  String tileKey(Habit h) => '${h.id}#${_moves[h.id] ?? 0}';
+
+  /// True while the row should play its "arrived at the bottom" animation.
+  bool justMoved(Habit h) => _justMoved.contains(h.id);
 
   int get doneCount => dueHabits.where(isDone).length;
   int get dueCount => dueHabits.length;
@@ -150,7 +180,31 @@ class HomeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> toggle(Habit habit) => _repo.toggleCompletion(habit, _selectedDay);
+  Future<void> toggle(Habit habit) async {
+    final id = habit.id;
+    if (isDone(habit)) {
+      // un-checking: it goes back up at once
+      _settling.remove(id);
+    } else {
+      _settleLater(id);
+    }
+    await _repo.toggleCompletion(habit, _selectedDay);
+  }
+
+  /// Keeps a just-completed habit in place while its animation plays.
+  void _settleLater(String id) {
+    if (isFuture) return;
+    _settling.add(id);
+    Future.delayed(settleDelay, () => _moveDown(id));
+  }
+
+  void _moveDown(String id) {
+    if (_disposed || !_settling.remove(id)) return;
+    _moves[id] = (_moves[id] ?? 0) + 1;
+    _justMoved.add(id);
+    notifyListeners();
+    Future.delayed(const Duration(seconds: 1), () => _justMoved.remove(id));
+  }
 
   Future<void> archive(Habit habit) => _repo.archiveHabit(habit);
 
@@ -169,6 +223,7 @@ class HomeViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _repo.removeListener(notifyListeners);
     _buddies.removeListener(notifyListeners);
     super.dispose();

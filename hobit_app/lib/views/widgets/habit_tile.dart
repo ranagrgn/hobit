@@ -6,7 +6,11 @@ import '../../core/habit_progress.dart';
 import '../../models/habit.dart';
 
 /// Habit row with a checkbox, as in "Your habits" on the Home mockup.
-class HabitTile extends StatelessWidget {
+///
+/// Animations: the checkbox pops when the habit is completed, the row fades
+/// to the sage colour, and (with [animateIn]) the row slides in softly after
+/// it has moved to the bottom of the list.
+class HabitTile extends StatefulWidget {
   const HabitTile({
     super.key,
     required this.habit,
@@ -19,6 +23,7 @@ class HabitTile extends StatelessWidget {
     this.count = 0,
     this.onIncrement,
     this.onDecrement,
+    this.animateIn = false,
   });
 
   final Habit habit;
@@ -40,30 +45,120 @@ class HabitTile extends StatelessWidget {
   final VoidCallback? onIncrement;
   final VoidCallback? onDecrement;
 
-  bool get _counter => target > 1;
+  /// Play the "arrived" slide-in once, when the tile is first built.
+  final bool animateIn;
+
+  @override
+  State<HabitTile> createState() => _HabitTileState();
+}
+
+class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
+  late final AnimationController _enter = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
+
+  /// 1.0 -> 1.35 -> 1.0 with a little bounce at the end.
+  late final Animation<double> _scale = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween<double>(begin: 1.0, end: 1.35).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 40,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(begin: 1.35, end: 1.0).chain(CurveTween(curve: Curves.bounceOut)),
+      weight: 60,
+    ),
+  ]).animate(_pop);
+
+  late final Animation<double> _enterCurve = CurvedAnimation(
+    parent: _enter,
+    curve: Curves.easeOutCubic,
+  );
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: const Offset(0, -0.35),
+    end: Offset.zero,
+  ).animate(_enterCurve);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animateIn) {
+      _enter.forward();
+    } else {
+      _enter.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(HabitTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final sameHabit = oldWidget.habit.id == widget.habit.id;
+    if (sameHabit && !oldWidget.done && widget.done) {
+      _pop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    _enter.dispose();
+    super.dispose();
+  }
+
+  bool get _counter => widget.target > 1;
 
   void _handleTap() {
+    if (!widget.done) HapticFeedback.lightImpact();
     if (_counter) {
-      if (!done) HapticFeedback.selectionClick();
-      onIncrement?.call();
+      widget.onIncrement?.call();
     } else {
-      onToggle();
+      widget.onToggle();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final habit = widget.habit;
+    final done = widget.done;
+    final enabled = widget.enabled;
+    final onLongPress = widget.onLongPress;
+    final duoText = widget.duoText;
+
+    return FadeTransition(
+      opacity: _enterCurve,
+      child: SlideTransition(
+        position: _slide,
+        child: _buildRow(habit, done, enabled, onLongPress, duoText),
+      ),
+    );
+  }
+
+  Widget _buildRow(
+    Habit habit,
+    bool done,
+    bool enabled,
+    VoidCallback? onLongPress,
+    String? duoText,
+  ) {
+    final target = widget.target;
+    final count = widget.count;
     return Semantics(
       checked: done,
       enabled: enabled,
-      label: '${habit.title}, ${HabitPriority.label(habit.priority)} priority, ${habit.subtitle}${duoText == null ? '' : ', $duoText'}',
+      label:
+          '${habit.title}, ${HabitPriority.label(habit.priority)} priority, ${habit.subtitle}${duoText == null ? '' : ', $duoText'}',
       hint: _counter
           ? 'Double tap to add one. $count of $target done'
           : done
-              ? 'Double tap to mark as not done'
-              : 'Double tap to mark as done',
+          ? 'Double tap to mark as not done'
+          : 'Double tap to mark as done',
       child: Material(
-        color: AppColors.card,
+        color: done ? AppColors.sage : AppColors.card,
+        animationDuration: const Duration(milliseconds: 350),
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -73,25 +168,27 @@ class HabitTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             child: Row(
               children: [
-                if (_counter)
-                  _CountRing(count: count, target: target)
-                else
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: done ? AppColors.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: done ? AppColors.primary : AppColors.border,
-                      width: 1.6,
-                    ),
-                  ),
-                  child: done
-                      ? const Icon(Icons.check, size: 16, color: Colors.white)
-                      : null,
+                ScaleTransition(
+                  scale: _scale,
+                  child: _counter
+                      ? _CountRing(count: count, target: target)
+                      : AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: done ? AppColors.primary : Colors.transparent,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: done ? AppColors.primary : AppColors.border,
+                              width: 1.6,
+                            ),
+                          ),
+                          child: done
+                              ? const Icon(Icons.check, size: 16, color: Colors.white)
+                              : null,
+                        ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -141,7 +238,7 @@ class HabitTile extends StatelessWidget {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                duoText!,
+                                duoText,
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -159,7 +256,7 @@ class HabitTile extends StatelessWidget {
                   IconButton(
                     tooltip: 'Remove one',
                     visualDensity: VisualDensity.compact,
-                    onPressed: onDecrement,
+                    onPressed: widget.onDecrement,
                     icon: const Icon(Icons.remove_circle_outline, color: AppColors.textSecondary),
                   ),
                 if (onLongPress != null)
@@ -238,8 +335,8 @@ class _PriorityChip extends StatelessWidget {
           color: high
               ? Colors.white
               : low
-                  ? AppColors.textSecondary
-                  : AppColors.primary,
+              ? AppColors.textSecondary
+              : AppColors.primary,
         ),
       ),
     );
