@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
 import '../core/app_dates.dart';
+import '../core/screen_fit.dart';
 import '../models/buddy.dart';
 import '../models/habit.dart';
 import '../viewmodels/home_viewmodel.dart';
 import 'add_habit/add_habit_view.dart';
+import 'widgets/add_habit_button.dart';
 import 'widgets/common.dart';
 import 'widgets/habit_tile.dart';
 import 'widgets/quote_line.dart';
@@ -26,15 +28,16 @@ class HomeView extends StatelessWidget {
       bottom: false,
       child: LayoutBuilder(
         builder: (context, box) {
-          final header = _headerChildren(vm);
+          final header = _headerChildren(context, vm);
           final habitsSection = _habitsChildren(context, vm);
 
           if (box.maxWidth < _wideBreakpoint) {
             return _refreshable(
+              context,
               vm,
               ListView(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-                children: [...header, const SizedBox(height: 8), ...habitsSection],
+                padding: context.fit(const EdgeInsets.fromLTRB(24, 24, 24, 24), const EdgeInsets.fromLTRB(20, 10, 20, 16)),
+                children: [...header, SizedBox(height: context.fit(24, 8)), ...habitsSection],
               ),
             );
           }
@@ -45,16 +48,17 @@ class HomeView extends StatelessWidget {
               Expanded(
                 flex: 5,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 10, 16),
+                  padding: context.fit(const EdgeInsets.fromLTRB(24, 24, 12, 24), const EdgeInsets.fromLTRB(20, 10, 10, 16)),
                   children: header,
                 ),
               ),
               Expanded(
                 flex: 6,
                 child: _refreshable(
+                  context,
                   vm,
                   ListView(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 20, 16),
+                    padding: context.fit(const EdgeInsets.fromLTRB(12, 24, 24, 24), const EdgeInsets.fromLTRB(10, 10, 20, 16)),
                     children: habitsSection,
                   ),
                 ),
@@ -66,56 +70,71 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  Widget _refreshable(HomeViewModel vm, Widget list) {
-    return RefreshIndicator(
-      color: AppColors.primary,
-      onRefresh: vm.refresh,
-      child: list,
+  /// The list can be pulled to refresh; the add button stays below it, so a
+  /// long list never hides it.
+  Widget _refreshable(BuildContext context, HomeViewModel vm, Widget list) {
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: vm.refresh,
+            child: list,
+          ),
+        ),
+        Padding(
+          padding: context.fit(
+            const EdgeInsets.fromLTRB(24, 8, 24, 14),
+            const EdgeInsets.fromLTRB(10, 6, 20, 10),
+          ),
+          child: AddHabitButton(onPressed: () => openAddHabit(context)),
+        ),
+      ],
     );
   }
 
   /// Title, date, week strip, offline banner, duo invitations, progress card.
-  List<Widget> _headerChildren(HomeViewModel vm) {
+  List<Widget> _headerChildren(BuildContext context, HomeViewModel vm) {
     return [
-      const Text(
+      Text(
         'A little better, daily.',
         style: TextStyle(
-          fontSize: 22,
+          fontSize: context.fit(28, 22),
           fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
           color: AppColors.primary,
         ),
       ),
-      const SizedBox(height: 2),
+      SizedBox(height: context.fit(4, 2)),
       Text(
         AppDates.longDate(vm.selectedDay),
-        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        style: TextStyle(fontSize: context.fit(13, 12), color: AppColors.textSecondary),
       ),
-      const SizedBox(height: 10),
+      SizedBox(height: context.fit(20, 10)),
       _DayStrip(vm: vm),
-      const SizedBox(height: 10),
+      SizedBox(height: context.fit(18, 10)),
       if (vm.syncError != null) ...[
         SyncBanner(message: vm.syncError!),
-        const SizedBox(height: 10),
+        SizedBox(height: context.fit(14, 10)),
       ],
       for (final invite in vm.incomingInvites) ...[
         _InviteCard(vm: vm, invite: invite),
-        const SizedBox(height: 10),
+        SizedBox(height: context.fit(14, 10)),
       ],
       _ProgressCard(vm: vm),
     ];
   }
 
-  /// "Your habits" heading, the habit list (or empty state) and the add button.
+  /// "Your habits" heading and the habit list (or empty state).
   List<Widget> _habitsChildren(BuildContext context, HomeViewModel vm) {
     final habits = vm.dueHabits;
     return [
       Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
               'Your habits',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: context.fit(20, 16), fontWeight: FontWeight.w600),
             ),
           ),
           if (habits.isNotEmpty)
@@ -123,20 +142,9 @@ class HomeView extends StatelessWidget {
               '${vm.doneCount} / ${vm.dueCount} done',
               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
-          // Always near the top, so a long list never hides it.
-          IconButton(
-            tooltip: 'Add habit',
-            style: IconButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(44, 40),
-              alignment: Alignment.centerRight,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            onPressed: () => openAddHabit(context),
-            icon: const Icon(Icons.add_circle, size: 28, color: AppColors.primary),
-          ),
         ],
       ),
+      SizedBox(height: context.fit(12, 8)),
       if (habits.isEmpty)
         _EmptyState(hasAnyHabit: vm.hasAnyHabit)
       else
@@ -169,16 +177,16 @@ class HomeView extends StatelessWidget {
               onLongPress: () => _showHabitOptions(context, vm, h),
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: context.fit(10, 8)),
         ],
-      if (habits.isEmpty) ...[
-        const SizedBox(height: 10),
-        PrimaryButton(
-          label: 'Add habit',
-          leading: Icons.add,
-          onPressed: () => openAddHabit(context),
+      if (habits.isNotEmpty && !context.isCompact)
+        const Padding(
+          padding: EdgeInsets.only(top: 2),
+          child: Text(
+            'Tip: swipe left to delete, tap ⋯ to edit.',
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          ),
         ),
-      ],
     ];
   }
 
@@ -415,7 +423,7 @@ class _DayCell extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          height: 52,
+          height: context.fit(64, 52),
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : AppColors.card,
             borderRadius: BorderRadius.circular(12),
@@ -428,10 +436,10 @@ class _DayCell extends StatelessWidget {
                 AppDates.weekdayShort[day.weekday - 1],
                 style: TextStyle(fontSize: 11, color: selected ? Colors.white70 : AppColors.textSecondary),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: context.fit(4, 2)),
               Text(
                 '${day.day}',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: fg),
+                style: TextStyle(fontSize: context.fit(16, 15), fontWeight: FontWeight.w600, color: fg),
               ),
             ],
           ),
@@ -451,30 +459,30 @@ class _ProgressCard extends StatelessWidget {
     final label = vm.isToday ? "TODAY'S PROGRESS" : AppDates.shortDate(vm.selectedDay).toUpperCase();
     return AppCard(
       color: AppColors.primary,
-      padding: const EdgeInsets.all(14),
+      padding: context.fit(const EdgeInsets.all(18), const EdgeInsets.all(14)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 10,
+            style: TextStyle(
+              fontSize: context.fit(11, 10),
               letterSpacing: 0.6,
               fontWeight: FontWeight.w600,
               color: Colors.white70,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: context.fit(8, 4)),
           Text(
             vm.progressTitle,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+            style: TextStyle(fontSize: context.fit(24, 18), fontWeight: FontWeight.w700, color: Colors.white),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: context.fit(4, 2)),
           Text(
             vm.progressMessage,
-            style: const TextStyle(fontSize: 12, color: Colors.white70),
+            style: TextStyle(fontSize: context.fit(13, 12), color: Colors.white70),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: context.fit(14, 10)),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: TweenAnimationBuilder<double>(
@@ -489,7 +497,7 @@ class _ProgressCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: context.fit(14, 10)),
           const QuoteLine(),
         ],
       ),
@@ -505,7 +513,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+      padding: context.fit(const EdgeInsets.symmetric(vertical: 28, horizontal: 20), const EdgeInsets.symmetric(vertical: 18, horizontal: 16)),
       child: Column(
         children: [
           const Icon(Icons.spa_outlined, size: 36, color: AppColors.primary),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/screen_fit.dart';
 import '../../services/quote_service.dart';
 import '../../viewmodels/quote_viewmodel.dart';
 
@@ -29,7 +30,7 @@ class _QuoteBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 1, color: Colors.white24),
-        const SizedBox(height: 8),
+        SizedBox(height: context.fit(12, 8)),
         if (vm.status == QuoteStatus.loading)
           const Row(
             children: [
@@ -58,13 +59,13 @@ class _QuoteBody extends StatelessWidget {
                       children: [
                         Text(
                           '"${vm.quote.text}"',
-                          style: const TextStyle(
-                            fontSize: 12,
+                          style: TextStyle(
+                            fontSize: context.fit(13, 12),
                             fontStyle: FontStyle.italic,
                             color: Colors.white,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        SizedBox(height: context.fit(4, 2)),
                         Text(
                           vm.status == QuoteStatus.offline
                               ? '- ${vm.quote.author} (offline)'

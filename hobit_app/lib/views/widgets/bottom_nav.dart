@@ -79,7 +79,10 @@ class _NavItem extends StatelessWidget {
             color: selected ? AppColors.secondary : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Icon(icon, size: 24, color: color),
+          child: Center(
+            heightFactor: 1,
+            child: Icon(icon, size: 26, color: color),
+          ),
         ),
       ),
     );
@@ -96,21 +99,24 @@ class HobitNavRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationRail(
-      selectedIndex: index,
-      onDestinationSelected: onChanged,
-      backgroundColor: AppColors.card,
-      indicatorColor: AppColors.secondary,
-      labelType: NavigationRailLabelType.none,
-      minWidth: 72,
-      destinations: [
-        for (final item in HobitBottomNav._items)
-          NavigationRailDestination(
-            icon: Icon(item.icon, color: AppColors.textSecondary),
-            selectedIcon: Icon(item.active, color: AppColors.primary),
-            label: Text(item.label),
-          ),
-      ],
+    return SizedBox(
+      width: 72,
+      child: Column(
+        children: [
+          // Four equal parts, so the icons are spread over the whole height.
+          for (var i = 0; i < HobitBottomNav._items.length; i++)
+            Expanded(
+              child: Center(
+                child: _NavItem(
+                  label: HobitBottomNav._items[i].label,
+                  icon: i == index ? HobitBottomNav._items[i].active : HobitBottomNav._items[i].icon,
+                  selected: i == index,
+                  onTap: () => onChanged(i),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

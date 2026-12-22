@@ -3,7 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-ThemeData buildAppTheme() {
+/// [compact] gives lower fields and buttons for a phone on its side.
+ThemeData buildAppTheme({bool compact = false}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
     primary: AppColors.primary,
@@ -35,9 +36,9 @@ ThemeData buildAppTheme() {
     textTheme: textTheme,
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      isDense: true,
+      isDense: compact,
       fillColor: AppColors.card,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 12 : 16),
       hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
       border: border(AppColors.border),
       enabledBorder: border(AppColors.border),
@@ -51,20 +52,20 @@ ThemeData buildAppTheme() {
         foregroundColor: Colors.white,
         disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.45),
         disabledForegroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(46),
+        minimumSize: Size.fromHeight(compact ? 46 : 52),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.inter(fontSize: compact ? 14 : 15, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primary,
         backgroundColor: AppColors.card,
-        minimumSize: const Size.fromHeight(46),
+        minimumSize: Size.fromHeight(compact ? 46 : 52),
         side: const BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.inter(fontSize: compact ? 14 : 15, fontWeight: FontWeight.w600),
       ),
     ),
     switchTheme: SwitchThemeData(

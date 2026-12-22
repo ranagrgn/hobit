@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_dates.dart';
 import '../../core/habit_progress.dart';
+import '../../core/screen_fit.dart';
 import '../../data/repositories/buddy_repository.dart';
 import '../../data/repositories/habit_repository.dart';
 import '../../data/repositories/settings_repository.dart';
@@ -80,9 +81,9 @@ class _StepIndicator extends StatelessWidget {
       children: [
         Text(
           'Step $step of 2',
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary),
+          style: TextStyle(fontSize: context.fit(12, 11), fontWeight: FontWeight.w600, color: AppColors.primary),
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: context.fit(8, 4)),
         Row(
           children: [
             for (var i = 1; i <= 2; i++) ...[
@@ -149,16 +150,16 @@ class _StepOneState extends State<_StepOne> {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+            padding: context.fit(const EdgeInsets.fromLTRB(24, 8, 24, 16), const EdgeInsets.fromLTRB(20, 6, 20, 12)),
             children: [
               ScreenHeader(
                 title: vm.isEditing ? 'Edit habit.' : 'Make it a habit.',
                 subtitle: 'Start small. Make it yours.',
                 onBack: () => Navigator.of(context).maybePop(),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: context.fit(16, 10)),
               const _StepIndicator(step: 1),
-              const SizedBox(height: 16),
+              SizedBox(height: context.fit(24, 16)),
               const FieldLabel('Habit name'),
               TextField(
                 controller: _title,
@@ -173,10 +174,10 @@ class _StepOneState extends State<_StepOne> {
                   counterText: '',
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: context.fit(16, 14)),
               const FieldLabel('Priority'),
               AppCard(
-                padding: const EdgeInsets.all(4),
+                padding: context.fit(const EdgeInsets.all(6), const EdgeInsets.all(4)),
                 child: Row(
                   children: [
                     for (final p in [HabitPriority.low, HabitPriority.medium, HabitPriority.high])
@@ -190,22 +191,39 @@ class _StepOneState extends State<_StepOne> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: context.fit(20, 14)),
               const FieldLabel('Times per day'),
               _GoalPicker(value: vm.target, onChanged: vm.setTarget),
               const SizedBox(height: 6),
               const Text(
                 'More than once? For example, 10 glasses of water.',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: context.fit(20, 14)),
               const FieldLabel('Start date'),
-              _DateRow(date: vm.startDate, onTap: () => _pickDate(vm)),
+              if (context.isCompact)
+                _DateRow(date: vm.startDate, onTap: () => _pickDate(vm))
+              else ...[
+                AppCard(
+                  padding: const EdgeInsets.all(4),
+                  child: CalendarDatePicker(
+                    initialDate: vm.startDate,
+                    firstDate: vm.firstSelectableDate,
+                    lastDate: AppDates.addDays(AppDates.today(), 365),
+                    onDateChanged: vm.setStartDate,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Starts ${AppDates.longDate(vm.startDate)}',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ],
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          padding: context.fit(const EdgeInsets.fromLTRB(24, 0, 24, 16), const EdgeInsets.fromLTRB(20, 0, 20, 12)),
           child: PrimaryButton(
             label: 'Continue',
             trailing: Icons.arrow_forward,
@@ -248,19 +266,19 @@ class _StepTwo extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+            padding: context.fit(const EdgeInsets.fromLTRB(24, 8, 24, 16), const EdgeInsets.fromLTRB(20, 6, 20, 12)),
             children: [
               ScreenHeader(
                 title: 'Find your rhythm.',
                 subtitle: '“${vm.title.trim()}” · from ${AppDates.shortDate(vm.startDate)}',
                 onBack: vm.back,
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: context.fit(16, 10)),
               const _StepIndicator(step: 2),
-              const SizedBox(height: 16),
+              SizedBox(height: context.fit(24, 16)),
               const FieldLabel('Schedule'),
               AppCard(
-                padding: const EdgeInsets.all(4),
+                padding: context.fit(const EdgeInsets.all(6), const EdgeInsets.all(4)),
                 child: Row(
                   children: [
                     for (final (type, label) in [
@@ -278,7 +296,7 @@ class _StepTwo extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: context.fit(14, 10)),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -291,11 +309,11 @@ class _StepTwo extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: context.fit(8, 6)),
               Text(
                 vm.daysError ?? vm.daysPerWeekLabel,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: context.fit(12, 13),
                   fontWeight: FontWeight.w600,
                   color: vm.daysError != null
                       ? AppColors.error
@@ -304,7 +322,7 @@ class _StepTwo extends StatelessWidget {
                           : AppColors.primary,
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: context.fit(22, 14)),
               const FieldLabel('Reminder'),
               AppCard(
                 child: Row(
@@ -326,7 +344,7 @@ class _StepTwo extends StatelessWidget {
                                 Text(
                                   vm.reminderLabel,
                                   style: TextStyle(
-                                    fontSize: 18,
+                                    fontSize: context.fit(22, 18),
                                     fontWeight: FontWeight.w700,
                                     color: vm.reminderEnabled
                                         ? AppColors.primary
@@ -350,7 +368,7 @@ class _StepTwo extends StatelessWidget {
                 ),
               ),
               if (vm.canInviteFriend) ...[
-                const SizedBox(height: 14),
+                SizedBox(height: context.fit(22, 14)),
                 const FieldLabel('Do it with a friend (optional)'),
                 const FriendPicker(),
                 const SizedBox(height: 6),
@@ -363,7 +381,7 @@ class _StepTwo extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          padding: context.fit(const EdgeInsets.fromLTRB(24, 0, 24, 8), const EdgeInsets.fromLTRB(20, 0, 20, 12)),
           child: PrimaryButton(
             label: vm.isEditing ? 'Save changes' : 'Save habit',
             loading: vm.isSaving,
@@ -431,7 +449,7 @@ class _GoalPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+      padding: context.fit(const EdgeInsets.fromLTRB(8, 6, 8, 12), const EdgeInsets.fromLTRB(8, 2, 8, 8)),
       child: Column(
         children: [
           Row(
@@ -546,7 +564,7 @@ class _Segment extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          padding: context.fit(const EdgeInsets.symmetric(vertical: 12), const EdgeInsets.symmetric(vertical: 9)),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Colors.transparent,

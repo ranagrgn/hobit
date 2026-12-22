@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/screen_fit.dart';
 
 /// "‹ Back" link used at the top of secondary screens.
 class BackLink extends StatelessWidget {
@@ -53,9 +54,14 @@ class ScreenHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (onBack != null && !context.isCompact) ...[
+          BackLink(onTap: onBack!),
+          const SizedBox(height: 8),
+        ],
         Row(
           children: [
-            if (onBack != null)
+            // On its side the phone has no height for a separate back link.
+            if (onBack != null && context.isCompact)
               IconButton(
                 tooltip: 'Back',
                 onPressed: onBack,
@@ -70,8 +76,8 @@ class ScreenHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 22,
+                style: TextStyle(
+                  fontSize: context.fit(30, 22),
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.4,
                   color: AppColors.primary,
@@ -82,10 +88,10 @@ class ScreenHeader extends StatelessWidget {
           ],
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 2),
+          SizedBox(height: context.fit(4, 2)),
           Text(
             subtitle!,
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: context.fit(13, 12), color: AppColors.textSecondary),
           ),
         ],
       ],
@@ -97,13 +103,15 @@ class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(12),
+    this.padding,
     this.color = AppColors.card,
     this.borderColor,
   });
 
   final Widget child;
-  final EdgeInsetsGeometry padding;
+
+  /// Defaults to 16, or 12 on a compact screen.
+  final EdgeInsetsGeometry? padding;
   final Color color;
   final Color? borderColor;
 
@@ -111,7 +119,7 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: padding,
+      padding: padding ?? EdgeInsets.all(context.fit(16, 12)),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(16),
@@ -130,11 +138,11 @@ class FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+      padding: context.fit(const EdgeInsets.only(bottom: 8), const EdgeInsets.only(bottom: 5)),
       child: Text(
         text,
-        style: const TextStyle(
-          fontSize: 12,
+        style: TextStyle(
+          fontSize: context.fit(13, 12),
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
         ),
@@ -151,11 +159,14 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: context.fit(
+        const EdgeInsets.only(bottom: 10, top: 4),
+        const EdgeInsets.only(bottom: 6),
+      ),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
-          fontSize: 11,
+        style: TextStyle(
+          fontSize: context.fit(12, 11),
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
           color: AppColors.textPrimary,

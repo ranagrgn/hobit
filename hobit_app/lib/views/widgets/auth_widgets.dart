@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/password_rules.dart';
+import '../../core/screen_fit.dart';
 
 /// Layout shared by the screens around logging in: an icon, a title and a
 /// narrow column that also reads well in landscape.
@@ -35,34 +36,34 @@ class AuthPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (top != null) Align(alignment: Alignment.centerLeft, child: top),
-                  const SizedBox(height: 12),
+                  SizedBox(height: context.fit(24, 12)),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: CircleAvatar(
-                      radius: 24,
+                      radius: context.fit(30, 24),
                       backgroundColor: AppColors.sage,
-                      child: Icon(icon, size: 24, color: AppColors.primary),
+                      child: Icon(icon, size: context.fit(28, 24), color: AppColors.primary),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: context.fit(20, 14)),
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 22,
+                    style: TextStyle(
+                      fontSize: context.fit(28, 22),
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: context.fit(10, 6)),
                   Text(
                     text,
-                    style: const TextStyle(
-                      fontSize: 13,
+                    style: TextStyle(
+                      fontSize: context.fit(14, 13),
                       height: 1.45,
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: context.fit(24, 16)),
                   ...children,
                 ],
               ),

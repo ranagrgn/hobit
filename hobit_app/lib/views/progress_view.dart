@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
+import '../core/screen_fit.dart';
 import '../viewmodels/progress_viewmodel.dart';
 import 'widgets/common.dart';
 
@@ -24,20 +25,20 @@ class ProgressView extends StatelessWidget {
         builder: (context, box) {
           final wide = box.maxWidth >= _wideBreakpoint;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+            padding: context.fit(const EdgeInsets.fromLTRB(24, 8, 24, 24), const EdgeInsets.fromLTRB(20, 6, 20, 16)),
             children: [
               ScreenHeader(
                 title: 'Look how far.',
                 subtitle: 'Small actions add up to real progress.',
                 onBack: onBack,
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: context.fit(20, 10)),
               if (wide)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(flex: 6, child: _weekCard(vm)),
-                    const SizedBox(width: 10),
+                    Expanded(flex: 6, child: _weekCard(context, vm)),
+                    SizedBox(width: context.fit(14, 10)),
                     Expanded(
                       flex: 4,
                       child: Column(
@@ -46,21 +47,21 @@ class ProgressView extends StatelessWidget {
                             value: vm.dayLabel(vm.currentStreak),
                             label: 'Current streak',
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: context.fit(14, 10)),
                           _StatCard(
                             value: vm.dayLabel(vm.bestStreak),
                             label: 'Best streak',
                           ),
-                          const SizedBox(height: 10),
-                          _encouragementCard(vm),
+                          SizedBox(height: context.fit(14, 10)),
+                          _encouragementCard(context, vm),
                         ],
                       ),
                     ),
                   ],
                 )
               else ...[
-                _weekCard(vm),
-                const SizedBox(height: 10),
+                _weekCard(context, vm),
+                SizedBox(height: context.fit(14, 10)),
                 Row(
                   children: [
                     Expanded(
@@ -69,7 +70,7 @@ class ProgressView extends StatelessWidget {
                         label: 'Current streak',
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: context.fit(14, 10)),
                     Expanded(
                       child: _StatCard(
                         value: vm.dayLabel(vm.bestStreak),
@@ -79,10 +80,10 @@ class ProgressView extends StatelessWidget {
                   ],
                 ),
               ],
-              ..._duoSection(vm),
+              ..._duoSection(context, vm),
               if (!wide) ...[
-                const SizedBox(height: 10),
-                _encouragementCard(vm),
+                SizedBox(height: context.fit(14, 10)),
+                _encouragementCard(context, vm),
               ],
             ],
           );
@@ -91,18 +92,18 @@ class ProgressView extends StatelessWidget {
     );
   }
 
-  Widget _weekCard(ProgressViewModel vm) {
+  Widget _weekCard(BuildContext context, ProgressViewModel vm) {
     return AppCard(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        padding: context.fit(const EdgeInsets.fromLTRB(16, 16, 16, 14), const EdgeInsets.fromLTRB(14, 12, 14, 10)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'This week',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: context.fit(17, 15), fontWeight: FontWeight.w600),
                   ),
                 ),
                 Text(
@@ -111,7 +112,7 @@ class ProgressView extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: context.fit(10, 4)),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -120,14 +121,14 @@ class ProgressView extends StatelessWidget {
                   duration: const Duration(milliseconds: 600),
                   builder: (_, v, _) => Text(
                     '$v%',
-                    style: const TextStyle(
-                      fontSize: 28,
+                    style: TextStyle(
+                      fontSize: context.fit(38, 28),
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: context.fit(14, 10)),
                 Expanded(
                   child: Text(
                     vm.weekCaption,
@@ -136,7 +137,7 @@ class ProgressView extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: context.fit(16, 8)),
             _WeekChart(bars: vm.bars, max: vm.chartMax),
           ],
         ),
@@ -144,10 +145,10 @@ class ProgressView extends StatelessWidget {
   }
 
   /// The "Duo streaks" list (empty when there are none).
-  List<Widget> _duoSection(ProgressViewModel vm) {
+  List<Widget> _duoSection(BuildContext context, ProgressViewModel vm) {
     return [
           if (vm.duos.isNotEmpty) ...[
-            const SizedBox(height: 14),
+            SizedBox(height: context.fit(22, 14)),
             const SectionLabel('Duo streaks'),
             for (final d in vm.duos) ...[
               AppCard(
@@ -190,7 +191,7 @@ class ProgressView extends StatelessWidget {
     ];
   }
 
-  Widget _encouragementCard(ProgressViewModel vm) {
+  Widget _encouragementCard(BuildContext context, ProgressViewModel vm) {
     return AppCard(
         color: AppColors.sage,
         child: Column(
@@ -198,14 +199,14 @@ class ProgressView extends StatelessWidget {
           children: [
             Text(
               vm.encouragementTitle,
-              style: const TextStyle(
-                fontSize: 14,
+              style: TextStyle(
+                fontSize: context.fit(15, 14),
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary,
               ),
             ),
             const SizedBox(height: 6),
-            Text(vm.encouragementBody, style: const TextStyle(fontSize: 12)),
+            Text(vm.encouragementBody, style: TextStyle(fontSize: context.fit(13, 12))),
           ],
         ),
       );
@@ -290,15 +291,15 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: context.fit(const EdgeInsets.symmetric(horizontal: 16, vertical: 18), const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             value,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.primary),
+            style: TextStyle(fontSize: context.fit(24, 19), fontWeight: FontWeight.w700, color: AppColors.primary),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: context.fit(6, 2)),
           Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         ],
       ),

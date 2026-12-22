@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_theme.dart';
+import 'core/screen_fit.dart';
 import 'data/local/local_database.dart';
 import 'data/remote/buddy_service.dart';
 import 'data/remote/firestore_service.dart';
@@ -57,12 +58,17 @@ Future<void> main() async {
 class HobitApp extends StatelessWidget {
   const HobitApp({super.key});
 
+  static final _theme = buildAppTheme();
+  static final _compactTheme = buildAppTheme(compact: true);
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'hobit',
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      theme: _theme,
+      builder: (context, child) =>
+          context.isCompact ? Theme(data: _compactTheme, child: child!) : child!,
       home: const AuthGate(),
     );
   }

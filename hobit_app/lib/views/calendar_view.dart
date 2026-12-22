@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
 import '../core/app_dates.dart';
 import '../core/habit_stats.dart';
+import '../core/screen_fit.dart';
 import '../viewmodels/calendar_viewmodel.dart';
 import 'widgets/common.dart';
 
@@ -15,116 +16,234 @@ class CalendarView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<CalendarViewModel>();
+    final header = ScreenHeader(
+      title: 'Your calendar',
+      subtitle: 'Every check-in counts.',
+      onBack: onBack,
+    );
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+      child: context.isCompact
+          ? _sideBySide(vm, header)
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              children: [
+                header,
+                const SizedBox(height: 20),
+                AppCard(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+                  child: Column(
+                    children: [
+                      _MonthSwitcher(vm: vm),
+                      if (!vm.isCurrentMonth) _BackToToday(vm: vm),
+                      const SizedBox(height: 6),
+                      _MonthGrid(vm: vm),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const AppCard(child: _Legends()),
+                const SizedBox(height: 22),
+                _PerfectDays(count: vm.perfectDays),
+              ],
+            ),
+    );
+  }
+
+  /// Phone on its side: the month fills the height on the left, everything
+  /// else is on the right, so nothing has to scroll.
+  Widget _sideBySide(CalendarViewModel vm, Widget header) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ScreenHeader(
-            title: 'Your calendar',
-            subtitle: 'Every check-in counts.',
-            onBack: onBack,
-          ),
-          const SizedBox(height: 10),
-          AppCard(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Previous month',
-                      onPressed: vm.previousMonth,
-                      icon: const Icon(Icons.chevron_left, color: AppColors.primary),
-                    ),
-                    Expanded(
-                      child: Text(
-                        vm.monthTitle,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Next month',
-                      onPressed: vm.nextMonth,
-                      icon: const Icon(Icons.chevron_right, color: AppColors.primary),
-                    ),
-                  ],
-                ),
-                if (!vm.isCurrentMonth)
-                  TextButton(onPressed: vm.goToToday, child: const Text('Back to this month')),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    for (final d in AppDates.weekdayShort)
-                      Expanded(
-                        child: Text(
-                          d,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                GridView.count(
-                  crossAxisCount: 7,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 3,
-                  crossAxisSpacing: 4,
-                  children: [
-                    for (final day in vm.cells)
-                      day == null
-                          ? const SizedBox.shrink()
-                          : _CalendarDay(
-                              day: day,
-                              status: vm.statusOf(day),
-                              isToday: vm.isToday(day),
-                            ),
-                  ],
-                ),
-              ],
+          Expanded(
+            flex: 6,
+            child: AppCard(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+              child: _MonthGrid(vm: vm, fillHeight: true),
             ),
           ),
-          const SizedBox(height: 10),
-          const AppCard(
-            child: Wrap(
-              spacing: 20,
-              runSpacing: 10,
-              children: [
-                _Legend(color: AppColors.primary, label: 'Daily goal met'),
-                _Legend(color: AppColors.sage, label: 'Some done'),
-                _Legend(color: Colors.transparent, label: 'Today', outlined: true),
-              ],
+          const SizedBox(width: 14),
+          Expanded(
+            flex: 4,
+            // Only scrolls when the phone uses very large text.
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  header,
+                  const SizedBox(height: 10),
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: _MonthSwitcher(vm: vm),
+                  ),
+                  if (!vm.isCurrentMonth) Center(child: _BackToToday(vm: vm)),
+                  const SizedBox(height: 10),
+                  const AppCard(child: _Legends()),
+                  const SizedBox(height: 10),
+                  _PerfectDays(count: vm.perfectDays),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                '${vm.perfectDays}',
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  vm.perfectDays == 1
-                      ? 'day with all habits complete'
-                      : 'days with all habits complete',
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                ),
-              ),
-            ],
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MonthSwitcher extends StatelessWidget {
+  const _MonthSwitcher({required this.vm});
+
+  final CalendarViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Previous month',
+          onPressed: vm.previousMonth,
+          icon: const Icon(Icons.chevron_left, color: AppColors.primary),
+        ),
+        Expanded(
+          child: Text(
+            vm.monthTitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: context.fit(17, 15), fontWeight: FontWeight.w600),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Next month',
+          onPressed: vm.nextMonth,
+          icon: const Icon(Icons.chevron_right, color: AppColors.primary),
+        ),
+      ],
+    );
+  }
+}
+
+class _BackToToday extends StatelessWidget {
+  const _BackToToday({required this.vm});
+
+  final CalendarViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(onPressed: vm.goToToday, child: const Text('Back to this month'));
+  }
+}
+
+/// Weekday letters and the days. With [fillHeight] the weeks share the
+/// available height, otherwise every day is a square.
+class _MonthGrid extends StatelessWidget {
+  const _MonthGrid({required this.vm, this.fillHeight = false});
+
+  final CalendarViewModel vm;
+  final bool fillHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final weekdays = Row(
+      children: [
+        for (final d in AppDates.weekdayShort)
+          Expanded(
+            child: Text(
+              d,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            ),
+          ),
+      ],
+    );
+    final days = [
+      for (final day in vm.cells)
+        day == null
+            ? const SizedBox.shrink()
+            : _CalendarDay(day: day, status: vm.statusOf(day), isToday: vm.isToday(day)),
+    ];
+
+    if (!fillHeight) {
+      return Column(
+        children: [
+          weekdays,
+          const SizedBox(height: 8),
+          GridView.count(
+            crossAxisCount: 7,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 4,
+            children: days,
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        weekdays,
+        const SizedBox(height: 4),
+        for (var week = 0; week < days.length; week += 7)
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = week; i < week + 7; i++)
+                  Expanded(child: i < days.length ? days[i] : const SizedBox.shrink()),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Legends extends StatelessWidget {
+  const _Legends();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Wrap(
+      spacing: 20,
+      runSpacing: 10,
+      children: [
+        _Legend(color: AppColors.primary, label: 'Daily goal met'),
+        _Legend(color: AppColors.sage, label: 'Some done'),
+        _Legend(color: Colors.transparent, label: 'Today', outlined: true),
+      ],
+    );
+  }
+}
+
+class _PerfectDays extends StatelessWidget {
+  const _PerfectDays({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          '$count',
+          style: TextStyle(
+            fontSize: context.fit(36, 26),
+            fontWeight: FontWeight.w700,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            count == 1 ? 'day with all habits complete' : 'days with all habits complete',
+            style: TextStyle(fontSize: context.fit(14, 13), color: AppColors.textSecondary),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -149,17 +268,18 @@ class _CalendarDay extends StatelessWidget {
     return Semantics(
       label: '${AppDates.longDate(day)}, $statusText',
       child: Center(
+        // Shrinks to the row height when six weeks share a short screen.
         child: Container(
-          width: 36,
-          height: 36,
+          width: 38,
+          height: 38,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: complete
                 ? AppColors.primary
                 : partial
-                    ? AppColors.sage
-                    : Colors.transparent,
+                ? AppColors.sage
+                : Colors.transparent,
             border: isToday ? Border.all(color: AppColors.primary, width: 1.6) : null,
           ),
           child: Text(

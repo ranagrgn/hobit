@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
+import '../core/screen_fit.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import 'forgot_password_view.dart';
 import 'widgets/auth_widgets.dart';
@@ -78,7 +79,7 @@ class _LoginViewState extends State<LoginView> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 10, 24, 8),
+          padding: context.fit(const EdgeInsets.fromLTRB(24, 56, 24, 24), const EdgeInsets.fromLTRB(24, 10, 24, 8)),
           child: AutofillGroup(
             child: Form(
               key: _formKey,
@@ -88,26 +89,28 @@ class _LoginViewState extends State<LoginView> {
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: HobitLogo(size: vm.isLogin ? 48 : 40),
+                    child: HobitLogo(size: context.fit(64, vm.isLogin ? 48 : 40)),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    vm.isLogin ? 'Small steps. Lasting change.' : 'Create your account.',
-                    style: const TextStyle(
-                      fontSize: 22,
+                    vm.isLogin
+                        ? context.fit('Small steps.\nLasting change.', 'Small steps. Lasting change.')
+                        : context.fit('Create your\naccount.', 'Create your account.'),
+                    style: TextStyle(
+                      fontSize: context.fit(30, 22),
                       height: 1.25,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: context.fit(12, 4)),
                   Text(
                     vm.isLogin
                         ? 'Make a little room for better habits.'
                         : 'We will send a link to confirm your email address.',
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: context.fit(14, 13), color: AppColors.textSecondary),
                   ),
-                  SizedBox(height: vm.isLogin ? 28 : 10),
+                  SizedBox(height: context.fit(40, vm.isLogin ? 28 : 10)),
 
                   if (!vm.isLogin) ...[
                     const FieldLabel('Your name'),
@@ -119,7 +122,7 @@ class _LoginViewState extends State<LoginView> {
                       decoration: const InputDecoration(hintText: 'Alex Morgan'),
                       validator: vm.validateName,
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: context.fit(18, 10)),
                     const FieldLabel('Nickname (optional, friends can find you with it)'),
                     TextFormField(
                       controller: _nickname,
@@ -131,7 +134,7 @@ class _LoginViewState extends State<LoginView> {
                       ),
                       validator: vm.validateNickname,
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: context.fit(18, 10)),
                   ],
 
                   const FieldLabel('Email address'),
@@ -143,7 +146,7 @@ class _LoginViewState extends State<LoginView> {
                     decoration: const InputDecoration(hintText: 'alex@university.edu'),
                     validator: vm.validateEmail,
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: context.fit(18, 10)),
                   const FieldLabel('Password'),
                   TextFormField(
                     controller: _password,
@@ -177,7 +180,7 @@ class _LoginViewState extends State<LoginView> {
                   else ...[
                     const SizedBox(height: 8),
                     PasswordChecklist(controller: _password),
-                    const SizedBox(height: 10),
+                    SizedBox(height: context.fit(18, 10)),
                     const FieldLabel('Repeat password'),
                     TextFormField(
                       controller: _confirm,
@@ -195,14 +198,14 @@ class _LoginViewState extends State<LoginView> {
                     AuthMessage(text: vm.error!, isError: true),
                   ],
 
-                  const SizedBox(height: 14),
+                  SizedBox(height: context.fit(20, 14)),
                   PrimaryButton(
                     label: vm.isLogin ? 'Log in' : 'Create account',
                     trailing: Icons.arrow_forward,
                     loading: vm.isLoading,
                     onPressed: () => _submit(vm),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: context.fit(16, 8)),
                   const Row(
                     children: [
                       Expanded(child: Divider(color: AppColors.border)),
@@ -213,7 +216,7 @@ class _LoginViewState extends State<LoginView> {
                       Expanded(child: Divider(color: AppColors.border)),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: context.fit(16, 8)),
                   OutlinedButton.icon(
                     onPressed: vm.isLoading ? null : vm.signInWithGoogle,
                     icon: const Text(
@@ -226,7 +229,7 @@ class _LoginViewState extends State<LoginView> {
                     ),
                     label: const Text('Continue with Google'),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: context.fit(20, 4)),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
