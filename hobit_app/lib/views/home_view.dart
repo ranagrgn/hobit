@@ -9,6 +9,7 @@ import '../viewmodels/home_viewmodel.dart';
 import 'add_habit/add_habit_view.dart';
 import 'widgets/common.dart';
 import 'widgets/habit_tile.dart';
+import 'widgets/quote_line.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
@@ -429,6 +430,8 @@ class _ProgressCard extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          const QuoteLine(),
         ],
       ),
     );
