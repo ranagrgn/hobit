@@ -35,7 +35,7 @@ class HobitLogo extends StatelessWidget {
     double ring = ringFill,
     double tick = 1,
     double opacity = 1,
-    Color color = AppColors.primary,
+    Color color = AppColors.logo,
     Color trackColor = AppColors.logoTrack,
   }) {
     Color fade(Color c) => c.withValues(alpha: c.a * opacity);

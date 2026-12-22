@@ -16,6 +16,7 @@ import 'home_view.dart';
 import 'progress_view.dart';
 import 'settings_view.dart';
 import 'widgets/bottom_nav.dart';
+import 'widgets/motion.dart';
 
 /// Signed-in area with the bottom navigation bar.
 class MainShell extends StatefulWidget {
@@ -42,7 +43,7 @@ class _MainShellState extends State<MainShell> {
     final buddies = context.read<BuddyRepository>();
     final wide = MediaQuery.sizeOf(context).width > _wideBreakpoint;
 
-    final pages = IndexedStack(
+    final pages = TabPages(
       index: _index,
       children: [
         const HomeView(),
@@ -92,9 +93,7 @@ class _MainShellState extends State<MainShell> {
                   ],
                 )
               : pages,
-          bottomNavigationBar: wide
-              ? null
-              : HobitBottomNav(index: _index, onChanged: _select),
+          bottomNavigationBar: wide ? null : HobitBottomNav(index: _index, onChanged: _select),
         ),
       ),
     );

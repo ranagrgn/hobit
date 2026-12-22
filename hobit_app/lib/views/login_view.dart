@@ -79,7 +79,10 @@ class _LoginViewState extends State<LoginView> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: context.fit(const EdgeInsets.fromLTRB(24, 56, 24, 24), const EdgeInsets.fromLTRB(24, 10, 24, 8)),
+          padding: context.fit(
+            const EdgeInsets.fromLTRB(24, 56, 24, 24),
+            const EdgeInsets.fromLTRB(24, 10, 24, 8),
+          ),
           child: AutofillGroup(
             child: Form(
               key: _formKey,
@@ -94,12 +97,15 @@ class _LoginViewState extends State<LoginView> {
                   const SizedBox(height: 8),
                   Text(
                     vm.isLogin
-                        ? context.fit('Small steps.\nLasting change.', 'Small steps. Lasting change.')
+                        ? context.fit(
+                            'Small steps.\nLasting change.',
+                            'Small steps. Lasting change.',
+                          )
                         : context.fit('Create your\naccount.', 'Create your account.'),
                     style: TextStyle(
                       fontSize: context.fit(30, 22),
                       height: 1.25,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.primary,
                     ),
                   ),
@@ -128,10 +134,7 @@ class _LoginViewState extends State<LoginView> {
                       controller: _nickname,
                       autocorrect: false,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        hintText: 'alex_m',
-                        prefixText: '@',
-                      ),
+                      decoration: const InputDecoration(hintText: 'alex_m', prefixText: '@'),
                       validator: vm.validateNickname,
                     ),
                     SizedBox(height: context.fit(18, 10)),
@@ -223,7 +226,7 @@ class _LoginViewState extends State<LoginView> {
                       'G',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         color: Color(0xFF4285F4),
                       ),
                     ),

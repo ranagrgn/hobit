@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,7 @@ import '../core/screen_fit.dart';
 import '../viewmodels/progress_viewmodel.dart';
 import 'widgets/common.dart';
 import 'widgets/hobit_avatar.dart';
+import 'widgets/motion.dart';
 
 class ProgressView extends StatelessWidget {
   const ProgressView({super.key, required this.onBack});
@@ -26,8 +29,11 @@ class ProgressView extends StatelessWidget {
         builder: (context, box) {
           final wide = box.maxWidth >= _wideBreakpoint;
           return ListView(
-            padding: context.fit(const EdgeInsets.fromLTRB(24, 8, 24, 24), const EdgeInsets.fromLTRB(20, 6, 20, 16)),
-            children: [
+            padding: context.fit(
+              const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              const EdgeInsets.fromLTRB(20, 6, 20, 16),
+            ),
+            children: staggered([
               ScreenHeader(
                 title: 'Look how far.',
                 subtitle: 'Small actions add up to real progress.',
@@ -45,12 +51,18 @@ class ProgressView extends StatelessWidget {
                       child: Column(
                         children: [
                           _StatCard(
-                            value: vm.dayLabel(vm.currentStreak),
+                            days: vm.currentStreak,
+                            dayLabel: vm.dayLabel,
+                            icon: Icons.local_fire_department_rounded,
+                            colors: AppColors.peach,
                             label: 'Current streak',
                           ),
                           SizedBox(height: context.fit(14, 10)),
                           _StatCard(
-                            value: vm.dayLabel(vm.bestStreak),
+                            days: vm.bestStreak,
+                            dayLabel: vm.dayLabel,
+                            icon: Icons.emoji_events_rounded,
+                            colors: AppColors.lilac,
                             label: 'Best streak',
                           ),
                           SizedBox(height: context.fit(14, 10)),
@@ -67,14 +79,20 @@ class ProgressView extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _StatCard(
-                        value: vm.dayLabel(vm.currentStreak),
+                        days: vm.currentStreak,
+                        dayLabel: vm.dayLabel,
+                        icon: Icons.local_fire_department_rounded,
+                        colors: AppColors.peach,
                         label: 'Current streak',
                       ),
                     ),
                     SizedBox(width: context.fit(14, 10)),
                     Expanded(
                       child: _StatCard(
-                        value: vm.dayLabel(vm.bestStreak),
+                        days: vm.bestStreak,
+                        dayLabel: vm.dayLabel,
+                        icon: Icons.emoji_events_rounded,
+                        colors: AppColors.lilac,
                         label: 'Best streak',
                       ),
                     ),
@@ -86,7 +104,7 @@ class ProgressView extends StatelessWidget {
                 SizedBox(height: context.fit(14, 10)),
                 _encouragementCard(context, vm),
               ],
-            ],
+            ]),
           );
         },
       ),
@@ -95,125 +113,129 @@ class ProgressView extends StatelessWidget {
 
   Widget _weekCard(BuildContext context, ProgressViewModel vm) {
     return AppCard(
-        padding: context.fit(const EdgeInsets.fromLTRB(16, 16, 16, 14), const EdgeInsets.fromLTRB(14, 12, 14, 10)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'This week',
-                    style: TextStyle(fontSize: context.fit(17, 15), fontWeight: FontWeight.w600),
+      padding: context.fit(
+        const EdgeInsets.fromLTRB(16, 16, 16, 14),
+        const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'This week',
+                  style: TextStyle(fontSize: context.fit(17, 15), fontWeight: FontWeight.w500),
+                ),
+              ),
+              Text(
+                vm.weekRange,
+                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+          SizedBox(height: context.fit(10, 4)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CountUp(
+                value: vm.weekPercent.toDouble(),
+                builder: (context, v) => Text(
+                  '${v.round()}%',
+                  style: TextStyle(
+                    fontSize: context.fit(38, 28),
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.primary,
                   ),
                 ),
-                Text(
-                  vm.weekRange,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              ),
+              SizedBox(width: context.fit(14, 10)),
+              Expanded(
+                child: Text(
+                  vm.weekCaption,
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
-              ],
-            ),
-            SizedBox(height: context.fit(10, 4)),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                TweenAnimationBuilder<int>(
-                  tween: IntTween(begin: 0, end: vm.weekPercent),
-                  duration: const Duration(milliseconds: 600),
-                  builder: (_, v, _) => Text(
-                    '$v%',
-                    style: TextStyle(
-                      fontSize: context.fit(38, 28),
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-                SizedBox(width: context.fit(14, 10)),
-                Expanded(
-                  child: Text(
-                    vm.weekCaption,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: context.fit(16, 8)),
-            _WeekChart(bars: vm.bars, max: vm.chartMax),
-          ],
-        ),
-      );
+              ),
+            ],
+          ),
+          SizedBox(height: context.fit(16, 8)),
+          _WeekChart(bars: vm.bars, max: vm.chartMax),
+        ],
+      ),
+    );
   }
 
   /// The "Duo streaks" list (empty when there are none).
   List<Widget> _duoSection(BuildContext context, ProgressViewModel vm) {
     return [
-          if (vm.duos.isNotEmpty) ...[
-            SizedBox(height: context.fit(22, 14)),
-            const SectionLabel('Duo streaks'),
-            for (final d in vm.duos) ...[
-              AppCard(
-                child: Row(
-                  children: [
-                    HobitAvatar(
-                      avatar: d.avatar,
-                      name: d.friend,
-                      size: 38,
-                      live: true,
-                      cheers: d.friendToday ? 1 : 0,
-                      cheerOnTap: true,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(d.title,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 2),
-                          Text(
-                            'with ${d.friend}${d.friendToday ? ' · checked in today' : ''}',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      vm.dayLabel(d.streak),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
+      if (vm.duos.isNotEmpty) ...[
+        SizedBox(height: context.fit(22, 14)),
+        const SectionLabel('Duo streaks'),
+        for (final d in vm.duos) ...[
+          AppCard(
+            child: Row(
+              children: [
+                HobitAvatar(
+                  avatar: d.avatar,
+                  name: d.friend,
+                  size: 38,
+                  live: true,
+                  cheers: d.friendToday ? 1 : 0,
+                  cheerOnTap: true,
                 ),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        d.title,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'with ${d.friend}${d.friendToday ? ' · checked in today' : ''}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  vm.dayLabel(d.streak),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
     ];
   }
 
   Widget _encouragementCard(BuildContext context, ProgressViewModel vm) {
     return AppCard(
-        color: AppColors.sage,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              vm.encouragementTitle,
-              style: TextStyle(
-                fontSize: context.fit(15, 14),
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-              ),
+      color: AppColors.sage,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            vm.encouragementTitle,
+            style: TextStyle(
+              fontSize: context.fit(15, 14),
+              fontWeight: FontWeight.w500,
+              color: AppColors.primary,
             ),
-            const SizedBox(height: 6),
-            Text(vm.encouragementBody, style: TextStyle(fontSize: context.fit(13, 12))),
-          ],
-        ),
-      );
+          ),
+          const SizedBox(height: 6),
+          Text(vm.encouragementBody, style: TextStyle(fontSize: context.fit(13, 12))),
+        ],
+      ),
+    );
   }
 }
 
@@ -228,53 +250,64 @@ class _WeekChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Habits completed each day this week: '
+      label:
+          'Habits completed each day this week: '
           '${bars.map((b) => '${b.label} ${b.done} of ${b.due}').join(', ')}',
       child: ExcludeSemantics(
         child: SizedBox(
-          height: _height + 40,
+          // Room for the labels and for the little overshoot of the bars.
+          height: _height + 54,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final b in bars)
+              for (final (i, b) in bars.indexed)
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       if (!b.isFuture && b.due > 0)
-                        Text('${b.done}',
-                            style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                        Text(
+                          '${b.done}',
+                          style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                        ),
                       const SizedBox(height: 4),
                       Stack(
                         alignment: Alignment.bottomCenter,
                         children: [
                           // "due" bar (light) behind "done" bar (dark)
                           Container(
-                            width: 18,
+                            width: 28,
                             height: b.due == 0 ? 3 : _height * b.due / max,
                             decoration: BoxDecoration(
                               color: AppColors.secondary,
-                              borderRadius: BorderRadius.circular(5),
+                              borderRadius: BorderRadius.circular(9),
                             ),
                           ),
-                          TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 0, end: _height * b.done / max),
-                            duration: const Duration(milliseconds: 500),
-                            curve: Curves.easeOutCubic,
-                            builder: (_, h, _) => Container(
-                              width: 18,
-                              height: h,
+                          // Each bar starts to grow a little after the last.
+                          CountUp(
+                            value: b.done / max,
+                            duration: Duration(milliseconds: 700 + 110 * i),
+                            curve: Interval(
+                              110 * i / (700 + 110 * i),
+                              1,
+                              curve: Curves.easeOutBack,
+                            ),
+                            builder: (_, v) => Container(
+                              width: 28,
+                              height: math.max(0, _height * v),
                               decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(5),
+                                color: AppColors.colorPairs[i % AppColors.colorPairs.length].fill,
+                                borderRadius: BorderRadius.circular(9),
                               ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(b.label,
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                      Text(
+                        b.label,
+                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      ),
                     ],
                   ),
                 ),
@@ -287,24 +320,68 @@ class _WeekChart extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({required this.value, required this.label});
+  const _StatCard({
+    required this.days,
+    required this.dayLabel,
+    required this.label,
+    required this.icon,
+    required this.colors,
+  });
 
-  final String value;
+  final int days;
+  final String Function(int days) dayLabel;
   final String label;
+  final IconData icon;
+  final ColorPair colors;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: context.fit(const EdgeInsets.symmetric(horizontal: 16, vertical: 18), const EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      color: colors.fill,
+      padding: context.fit(
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      ),
+      child: Row(
         children: [
-          Text(
-            value,
-            style: TextStyle(fontSize: context.fit(24, 19), fontWeight: FontWeight.w700, color: AppColors.primary),
+          Container(
+            width: context.fit(38, 32),
+            height: context.fit(38, 32),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+            child: CountUp(
+              value: 1,
+              duration: const Duration(milliseconds: 1000),
+              curve: Curves.elasticOut,
+              builder: (_, v) => Transform.scale(
+                scale: v,
+                child: Icon(icon, size: context.fit(22, 18), color: colors.ink),
+              ),
+            ),
           ),
-          SizedBox(height: context.fit(6, 2)),
-          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: CountUp(
+                    value: days.toDouble(),
+                    builder: (context, v) => Text(
+                      dayLabel(v.round()),
+                      style: TextStyle(
+                        fontSize: context.fit(22, 18),
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
         ],
       ),
     );

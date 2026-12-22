@@ -80,7 +80,7 @@ class _FriendPickerState extends State<FriendPicker> {
             vm.friendMessage!,
             style: const TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: AppColors.primary,
             ),
           ),
@@ -127,7 +127,7 @@ class _FriendRow extends StatelessWidget {
           backgroundColor: AppColors.secondary,
           child: Text(
             friend.name.isEmpty ? '?' : friend.name.characters.first.toUpperCase(),
-            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+            style: const TextStyle(fontWeight: FontWeight.w500, color: AppColors.primary),
           ),
         ),
         const SizedBox(width: 12),
@@ -138,7 +138,7 @@ class _FriendRow extends StatelessWidget {
               Text(
                 friend.name,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
               ),
               if (friend.nickname != null)
                 Text(
@@ -165,10 +165,12 @@ class _InviteCard extends StatelessWidget {
     // iPhones and iPads need to know which button opened the share sheet.
     final box = context.findRenderObject() as RenderBox?;
     try {
-      await SharePlus.instance.share(ShareParams(
-        text: message,
-        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-      ));
+      await SharePlus.instance.share(
+        ShareParams(
+          text: message,
+          sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: message));
       messenger.showSnackBar(const SnackBar(content: Text('Invitation copied')));
@@ -186,7 +188,7 @@ class _InviteCard extends StatelessWidget {
             'No hobit account found for “$query”.',
             style: const TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: AppColors.primary,
             ),
           ),

@@ -6,12 +6,15 @@ import '../../core/habit_progress.dart';
 import '../../core/screen_fit.dart';
 import '../../models/avatar.dart';
 import '../../models/habit.dart';
+import 'celebration.dart';
 import 'hobit_avatar.dart';
+import 'motion.dart';
 
 /// Habit row with a checkbox, as in "Your habits" on the Home mockup.
 ///
-/// Animations: the checkbox pops when the habit is completed, the row fades
-/// to the sage colour, and (with [animateIn]) the row slides in softly after
+/// Each habit has its own colour. The row fills with it as the goal gets
+/// closer; the checkbox pops with a few sparks when the habit is completed,
+/// and (with [animateIn]) the row slides in softly after
 /// it has moved to the bottom of the list.
 class HabitTile extends StatefulWidget {
   const HabitTile({
@@ -66,7 +69,7 @@ class HabitTile extends StatefulWidget {
 class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
   late final AnimationController _pop = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 450),
+    duration: const Duration(milliseconds: 650),
   );
   late final AnimationController _enter = AnimationController(
     vsync: this,
@@ -108,7 +111,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
   void didUpdateWidget(HabitTile oldWidget) {
     super.didUpdateWidget(oldWidget);
     final sameHabit = oldWidget.habit.id == widget.habit.id;
-    if (sameHabit && !oldWidget.done && widget.done) {
+    if (sameHabit && !oldWidget.done && widget.done && !context.isStill) {
       _pop.forward(from: 0);
     }
   }
@@ -157,6 +160,8 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
   ) {
     final target = widget.target;
     final count = widget.count;
+    final colors = AppColors.forHabit(habit.id);
+    final fill = done ? 1.0 : (_counter ? HabitProgress.fraction(count, target) : 0.0);
     return Semantics(
       checked: done,
       enabled: enabled,
@@ -168,126 +173,139 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
           ? 'Double tap to mark as not done'
           : 'Double tap to mark as done',
       child: Material(
-        color: done ? AppColors.sage : AppColors.card,
-        animationDuration: const Duration(milliseconds: 350),
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
+          splashColor: colors.fill.withValues(alpha: 0.5),
+          highlightColor: Colors.transparent,
           onTap: enabled ? _handleTap : null,
           onLongPress: onLongPress,
-          child: Padding(
-            padding: context.fit(const EdgeInsets.symmetric(horizontal: 14, vertical: 14), const EdgeInsets.symmetric(horizontal: 12, vertical: 4)),
-            child: Row(
-              children: [
-                ScaleTransition(
-                  scale: _scale,
-                  child: _counter
-                      ? _CountRing(count: count, target: target)
-                      : AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOut,
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: done ? AppColors.primary : Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: done ? AppColors.primary : AppColors.border,
-                              width: 1.6,
-                            ),
-                          ),
-                          child: done
-                              ? const Icon(Icons.check, size: 16, color: Colors.white)
-                              : null,
-                        ),
-                ),
-                SizedBox(width: context.fit(14, 12)),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              habit.title,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: context.fit(15, 14),
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                                decoration: done ? TextDecoration.lineThrough : null,
-                                decorationColor: AppColors.textSecondary,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: fill),
+            duration: context.motion(const Duration(milliseconds: 550)),
+            curve: Curves.easeOutCubic,
+            builder: (_, value, child) =>
+                CustomPaint(painter: _FillPainter(value, colors.fill), child: child),
+            child: Padding(
+              padding: context.fit(
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              ),
+              child: Row(
+                children: [
+                  CustomPaint(
+                    painter: SparkPainter(_pop),
+                    child: ScaleTransition(
+                      scale: _scale,
+                      child: _counter
+                          ? Bump(
+                              value: count,
+                              child: _CountRing(count: count, target: target, colors: colors),
+                            )
+                          : AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOut,
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: done ? colors.ink : colors.fill.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(color: colors.ink, width: 1.8),
                               ),
+                              child: done
+                                  ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                  : null,
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          _PriorityChip(priority: habit.priority),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          if (_counter)
-                            Text(
-                              '$count / $target today',
-                              style: TextStyle(
-                                fontSize: context.fit(12, 11),
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          Text(
-                            habit.subtitle,
-                            style: TextStyle(fontSize: context.fit(12, 11), color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                      if (duoText != null) ...[
-                        const SizedBox(height: 4),
+                    ),
+                  ),
+                  SizedBox(width: context.fit(14, 12)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Row(
                           children: [
-                            if (widget.duoAvatar == null)
-                              const Icon(Icons.group_outlined, size: 14, color: AppColors.primary)
-                            else
-                              HobitAvatar(
-                                avatar: widget.duoAvatar,
-                                size: 30,
-                                live: true,
-                                cheers: widget.friendDone ? 1 : 0,
-                              ),
-                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                duoText,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.primary,
+                                habit.title,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: context.fit(15, 14),
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textPrimary,
+                                  decoration: done ? TextDecoration.lineThrough : null,
+                                  decorationColor: AppColors.textSecondary,
                                 ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _PriorityChip(priority: habit.priority),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            if (_counter)
+                              Text(
+                                '$count / $target today',
+                                style: TextStyle(
+                                  fontSize: context.fit(12, 11),
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            Text(
+                              habit.subtitle,
+                              style: TextStyle(
+                                fontSize: context.fit(12, 11),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                           ],
                         ),
+                        if (duoText != null) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              if (widget.duoAvatar == null)
+                                const Icon(Icons.group_outlined, size: 14, color: AppColors.primary)
+                              else
+                                HobitAvatar(
+                                  avatar: widget.duoAvatar,
+                                  size: 30,
+                                  live: true,
+                                  cheers: widget.friendDone ? 1 : 0,
+                                ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  duoText,
+                                  style: const TextStyle(fontSize: 12, color: AppColors.primary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                if (_counter && count > 0 && enabled)
-                  IconButton(
-                    tooltip: 'Remove one',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: widget.onDecrement,
-                    icon: const Icon(Icons.remove_circle_outline, color: AppColors.textSecondary),
-                  ),
-                if (onLongPress != null)
-                  IconButton(
-                    tooltip: 'Habit options',
-                    onPressed: onLongPress,
-                    icon: const Icon(Icons.more_horiz, color: AppColors.textSecondary),
-                  ),
-              ],
+                  if (_counter && count > 0 && enabled)
+                    IconButton(
+                      tooltip: 'Remove one',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: widget.onDecrement,
+                      icon: const Icon(Icons.remove_circle_outline, color: AppColors.textSecondary),
+                    ),
+                  if (onLongPress != null)
+                    IconButton(
+                      tooltip: 'Habit options',
+                      onPressed: onLongPress,
+                      icon: const Icon(Icons.more_horiz, color: AppColors.textSecondary),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -296,12 +314,29 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
   }
 }
 
+/// Colours the row from the left up to [value].
+class _FillPainter extends CustomPainter {
+  const _FillPainter(this.value, this.color);
+
+  final double value;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & Size(size.width * value, size.height), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_FillPainter old) => old.value != value || old.color != color;
+}
+
 /// Round progress ring for counter habits; turns into a check mark at the goal.
 class _CountRing extends StatelessWidget {
-  const _CountRing({required this.count, required this.target});
+  const _CountRing({required this.count, required this.target, required this.colors});
 
   final int count;
   final int target;
+  final ColorPair colors;
 
   @override
   Widget build(BuildContext context) {
@@ -322,12 +357,12 @@ class _CountRing extends StatelessWidget {
               child: CircularProgressIndicator(
                 value: value,
                 strokeWidth: 3.2,
-                color: AppColors.primary,
-                backgroundColor: AppColors.border,
+                color: colors.ink,
+                backgroundColor: colors.ink.withValues(alpha: 0.18),
               ),
             ),
           ),
-          if (done) const Icon(Icons.check, size: 15, color: AppColors.primary),
+          if (done) Icon(Icons.check, size: 15, color: colors.ink),
         ],
       ),
     );
@@ -346,16 +381,15 @@ class _PriorityChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: high ? AppColors.primary : AppColors.secondary,
+        color: high ? const Color(0xFFFFE8E1) : Colors.white.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         HabitPriority.label(priority),
         style: TextStyle(
           fontSize: 10,
-          fontWeight: FontWeight.w700,
           color: high
-              ? Colors.white
+              ? const Color(0xFFB93A1D)
               : low
               ? AppColors.textSecondary
               : AppColors.primary,

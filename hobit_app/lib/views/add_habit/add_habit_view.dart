@@ -12,6 +12,7 @@ import '../../data/repositories/settings_repository.dart';
 import '../../models/habit.dart';
 import '../../viewmodels/add_habit_viewmodel.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import 'friend_picker.dart';
 
 /// Opens the two-step "New habit" flow (or edits [existing]).
@@ -22,18 +23,14 @@ Future<void> openAddHabit(BuildContext context, {Habit? existing}) async {
   final uid = repo.uid;
   final defaultTime = uid == null ? '20:00' : await settings.defaultReminderTime(uid);
   if (!context.mounted) return;
+  Widget page(BuildContext _) => ChangeNotifierProvider(
+    create: (_) =>
+        AddHabitViewModel(repo, buddies, existing: existing, defaultReminder: defaultTime),
+    child: const AddHabitView(),
+  );
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ChangeNotifierProvider(
-        create: (_) => AddHabitViewModel(
-          repo,
-          buddies,
-          existing: existing,
-          defaultReminder: defaultTime,
-        ),
-        child: const AddHabitView(),
-      ),
-    ),
+    // A new habit grows out of the add button.
+    existing == null ? GrowRoute<void>(builder: page) : MaterialPageRoute<void>(builder: page),
   );
 }
 
@@ -51,11 +48,17 @@ class AddHabitView extends StatelessWidget {
       child: Scaffold(
         body: SafeArea(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
+            duration: context.motion(const Duration(milliseconds: 380)),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
             transitionBuilder: (child, anim) => FadeTransition(
               opacity: anim,
               child: SlideTransition(
-                position: Tween(begin: const Offset(0.05, 0), end: Offset.zero).animate(anim),
+                // Step 2 comes from the right and step 1 from the left.
+                position: Tween(
+                  begin: Offset(child.key == const ValueKey(1) ? -0.25 : 0.25, 0),
+                  end: Offset.zero,
+                ).animate(anim),
                 child: child,
               ),
             ),
@@ -81,7 +84,11 @@ class _StepIndicator extends StatelessWidget {
       children: [
         Text(
           'Step $step of 2',
-          style: TextStyle(fontSize: context.fit(12, 11), fontWeight: FontWeight.w600, color: AppColors.primary),
+          style: TextStyle(
+            fontSize: context.fit(12, 11),
+            fontWeight: FontWeight.w500,
+            color: AppColors.primary,
+          ),
         ),
         SizedBox(height: context.fit(8, 4)),
         Row(
@@ -150,7 +157,10 @@ class _StepOneState extends State<_StepOne> {
       children: [
         Expanded(
           child: ListView(
-            padding: context.fit(const EdgeInsets.fromLTRB(24, 8, 24, 16), const EdgeInsets.fromLTRB(20, 6, 20, 12)),
+            padding: context.fit(
+              const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              const EdgeInsets.fromLTRB(20, 6, 20, 12),
+            ),
             children: [
               ScreenHeader(
                 title: vm.isEditing ? 'Edit habit.' : 'Make it a habit.',
@@ -223,7 +233,10 @@ class _StepOneState extends State<_StepOne> {
           ),
         ),
         Padding(
-          padding: context.fit(const EdgeInsets.fromLTRB(24, 0, 24, 16), const EdgeInsets.fromLTRB(20, 0, 20, 12)),
+          padding: context.fit(
+            const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          ),
           child: PrimaryButton(
             label: 'Continue',
             trailing: Icons.arrow_forward,
@@ -273,52 +286,50 @@ class _StepTwo extends StatelessWidget {
   }
 
   Widget _scheduleRow(AddHabitViewModel vm, List<(ScheduleType, String)> options) => Row(
-        children: [
-          for (final (type, label) in options)
-            Expanded(
-              child: _Segment(
-                label: label,
-                selected: vm.scheduleType == type,
-                onTap: () => vm.setScheduleType(type),
-              ),
-            ),
-        ],
-      );
-
-  List<Widget> _weekdayFields(BuildContext context, AddHabitViewModel vm) => [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (var wd = 1; wd <= 7; wd++)
-              _DayChip(
-                label: AppDates.weekdayMedium[wd - 1],
-                fullLabel: AppDates.weekdayLong[wd - 1],
-                selected: vm.days.contains(wd),
-                onTap: () => vm.toggleDay(wd),
-              ),
-          ],
-        ),
-        SizedBox(height: context.fit(8, 6)),
-        Text(
-          vm.daysError ?? vm.daysPerWeekLabel,
-          style: TextStyle(
-            fontSize: context.fit(12, 13),
-            fontWeight: FontWeight.w600,
-            color: vm.daysError != null
-                ? AppColors.error
-                : vm.days.isEmpty
-                    ? AppColors.textSecondary
-                    : AppColors.primary,
+    children: [
+      for (final (type, label) in options)
+        Expanded(
+          child: _Segment(
+            label: label,
+            selected: vm.scheduleType == type,
+            onTap: () => vm.setScheduleType(type),
           ),
         ),
-      ];
+    ],
+  );
+
+  List<Widget> _weekdayFields(BuildContext context, AddHabitViewModel vm) => [
+    Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (var wd = 1; wd <= 7; wd++)
+          _DayChip(
+            label: AppDates.weekdayMedium[wd - 1],
+            fullLabel: AppDates.weekdayLong[wd - 1],
+            selected: vm.days.contains(wd),
+            onTap: () => vm.toggleDay(wd),
+          ),
+      ],
+    ),
+    SizedBox(height: context.fit(8, 6)),
+    Text(
+      vm.daysError ?? vm.daysPerWeekLabel,
+      style: TextStyle(
+        fontSize: context.fit(12, 13),
+        fontWeight: FontWeight.w500,
+        color: vm.daysError != null
+            ? AppColors.error
+            : vm.days.isEmpty
+            ? AppColors.textSecondary
+            : AppColors.primary,
+      ),
+    ),
+  ];
 
   Future<void> _save(BuildContext context, AddHabitViewModel vm) async {
     final ok = await vm.save();
     if (!ok || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(vm.savedMessage)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(vm.savedMessage)));
     Navigator.of(context).pop();
   }
 
@@ -329,7 +340,10 @@ class _StepTwo extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: context.fit(const EdgeInsets.fromLTRB(24, 8, 24, 16), const EdgeInsets.fromLTRB(20, 6, 20, 12)),
+            padding: context.fit(
+              const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              const EdgeInsets.fromLTRB(20, 6, 20, 12),
+            ),
             children: [
               ScreenHeader(
                 title: 'Find your rhythm.',
@@ -363,23 +377,22 @@ class _StepTwo extends StatelessWidget {
               ...switch (vm.repeat) {
                 HabitRepeat.weekly => _weekdayFields(context, vm),
                 HabitRepeat.monthly => [
-                    _DateRow(
-                      label: 'On the ${AppDates.ordinal(vm.monthDay)}',
-                      onTap: () => _pickMonthDay(context, vm),
-                    ),
-                    SizedBox(height: context.fit(8, 6)),
-                    _Hint(vm.monthDay > 28
+                  _DateRow(
+                    label: 'On the ${AppDates.ordinal(vm.monthDay)}',
+                    onTap: () => _pickMonthDay(context, vm),
+                  ),
+                  SizedBox(height: context.fit(8, 6)),
+                  _Hint(
+                    vm.monthDay > 28
                         ? 'In shorter months: on the last day of the month.'
-                        : 'Repeats every month.'),
-                  ],
+                        : 'Repeats every month.',
+                  ),
+                ],
                 HabitRepeat.once => [
-                    _DateRow(
-                      label: _dayText(vm.onceDate),
-                      onTap: () => _pickOnceDate(context, vm),
-                    ),
-                    SizedBox(height: context.fit(8, 6)),
-                    const _Hint('Only on this day. It does not repeat.'),
-                  ],
+                  _DateRow(label: _dayText(vm.onceDate), onTap: () => _pickOnceDate(context, vm)),
+                  SizedBox(height: context.fit(8, 6)),
+                  const _Hint('Only on this day. It does not repeat.'),
+                ],
               },
               SizedBox(height: context.fit(22, 14)),
               const FieldLabel('Reminder'),
@@ -395,7 +408,7 @@ class _StepTwo extends StatelessWidget {
                           children: [
                             const Text(
                               'Remind me at',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                             ),
                             const SizedBox(height: 4),
                             Row(
@@ -404,7 +417,7 @@ class _StepTwo extends StatelessWidget {
                                   vm.reminderLabel,
                                   style: TextStyle(
                                     fontSize: context.fit(22, 18),
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: vm.reminderEnabled
                                         ? AppColors.primary
                                         : AppColors.textSecondary,
@@ -412,17 +425,18 @@ class _StepTwo extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 if (vm.reminderEnabled)
-                                  const Icon(Icons.edit_outlined, size: 16, color: AppColors.textSecondary),
+                                  const Icon(
+                                    Icons.edit_outlined,
+                                    size: 16,
+                                    color: AppColors.textSecondary,
+                                  ),
                               ],
                             ),
                           ],
                         ),
                       ),
                     ),
-                    Switch(
-                      value: vm.reminderEnabled,
-                      onChanged: vm.setReminderEnabled,
-                    ),
+                    Switch(value: vm.reminderEnabled, onChanged: vm.setReminderEnabled),
                   ],
                 ),
               ),
@@ -440,7 +454,10 @@ class _StepTwo extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: context.fit(const EdgeInsets.fromLTRB(24, 0, 24, 8), const EdgeInsets.fromLTRB(20, 0, 20, 12)),
+          padding: context.fit(
+            const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          ),
           child: PrimaryButton(
             label: vm.isEditing ? 'Save changes' : 'Save habit',
             loading: vm.isSaving,
@@ -461,10 +478,8 @@ class _Hint extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-      );
+  Widget build(BuildContext context) =>
+      Text(text, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary));
 }
 
 /// Days 1 to 31; returns the tapped day.
@@ -483,7 +498,7 @@ class _MonthDaySheet extends StatelessWidget {
           children: [
             const Text(
               'Which day of the month?',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 14),
             SizedBox(
@@ -533,7 +548,7 @@ class _DateRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                 ),
               ),
               const Icon(Icons.chevron_right, size: 20, color: AppColors.textSecondary),
@@ -565,7 +580,10 @@ class _GoalPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: context.fit(const EdgeInsets.fromLTRB(8, 6, 8, 12), const EdgeInsets.fromLTRB(8, 2, 8, 8)),
+      padding: context.fit(
+        const EdgeInsets.fromLTRB(8, 6, 8, 12),
+        const EdgeInsets.fromLTRB(8, 2, 8, 8),
+      ),
       child: Column(
         children: [
           Row(
@@ -586,7 +604,7 @@ class _GoalPicker extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.primary,
                       ),
                     ),
@@ -609,10 +627,7 @@ class _GoalPicker extends StatelessWidget {
                   selected: value == n,
                   onSelected: (_) => onChanged(n),
                 ),
-              ActionChip(
-                label: const Text('Other'),
-                onPressed: () => _typeNumber(context),
-              ),
+              ActionChip(label: const Text('Other'), onPressed: () => _typeNumber(context)),
             ],
           ),
         ],
@@ -631,8 +646,7 @@ class _NumberDialog extends StatefulWidget {
 }
 
 class _NumberDialogState extends State<_NumberDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: '${widget.initial}');
+  late final TextEditingController _controller = TextEditingController(text: '${widget.initial}');
 
   @override
   void dispose() {
@@ -680,18 +694,24 @@ class _Segment extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: context.fit(const EdgeInsets.symmetric(vertical: 12), const EdgeInsets.symmetric(vertical: 9)),
+          padding: context.fit(
+            const EdgeInsets.symmetric(vertical: 12),
+            const EdgeInsets.symmetric(vertical: 9),
+          ),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : AppColors.textSecondary,
+          child: Bump(
+            value: selected,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: selected ? Colors.white : AppColors.textSecondary,
+              ),
             ),
           ),
         ),
@@ -722,21 +742,24 @@ class _DayChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: 42,
-          height: 42,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: selected ? AppColors.primary : AppColors.secondary,
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : AppColors.textSecondary,
+        child: Bump(
+          value: selected,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? AppColors.primary : AppColors.secondary,
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: selected ? Colors.white : AppColors.textSecondary,
+              ),
             ),
           ),
         ),

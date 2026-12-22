@@ -7,6 +7,7 @@ import '../core/habit_stats.dart';
 import '../core/screen_fit.dart';
 import '../viewmodels/calendar_viewmodel.dart';
 import 'widgets/common.dart';
+import 'widgets/motion.dart';
 
 class CalendarView extends StatelessWidget {
   const CalendarView({super.key, required this.onBack});
@@ -28,7 +29,7 @@ class CalendarView extends StatelessWidget {
           ? _sideBySide(vm, header)
           : ListView(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              children: [
+              children: staggered([
                 header,
                 const SizedBox(height: 20),
                 AppCard(
@@ -46,7 +47,7 @@ class CalendarView extends StatelessWidget {
                 const AppCard(child: _Legends()),
                 const SizedBox(height: 22),
                 _PerfectDays(count: vm.perfectDays),
-              ],
+              ]),
             ),
     );
   }
@@ -113,7 +114,7 @@ class _MonthSwitcher extends StatelessWidget {
           child: Text(
             vm.monthTitle,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: context.fit(17, 15), fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: context.fit(17, 15), fontWeight: FontWeight.w500),
           ),
         ),
         IconButton(
@@ -160,10 +161,15 @@ class _MonthGrid extends StatelessWidget {
       ],
     );
     final days = [
-      for (final day in vm.cells)
+      for (final (i, day) in vm.cells.indexed)
         day == null
             ? const SizedBox.shrink()
-            : _CalendarDay(day: day, status: vm.statusOf(day), isToday: vm.isToday(day)),
+            : _PopIn(
+                // Again for every month.
+                key: ValueKey(day),
+                order: i ~/ 7 + i % 7,
+                child: _CalendarDay(day: day, status: vm.statusOf(day), isToday: vm.isToday(day)),
+              ),
     ];
 
     if (!fillHeight) {
@@ -212,7 +218,7 @@ class _Legends extends StatelessWidget {
       runSpacing: 10,
       children: [
         _Legend(color: AppColors.primary, label: 'Daily goal met'),
-        _Legend(color: AppColors.sage, label: 'Some done'),
+        _Legend(color: AppColors.lime, label: 'Some done'),
         _Legend(color: Colors.transparent, label: 'Today', outlined: true),
       ],
     );
@@ -228,12 +234,15 @@ class _PerfectDays extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          '$count',
-          style: TextStyle(
-            fontSize: context.fit(36, 26),
-            fontWeight: FontWeight.w700,
-            color: AppColors.primary,
+        CountUp(
+          value: count.toDouble(),
+          builder: (context, v) => Text(
+            '${v.round()}',
+            style: TextStyle(
+              fontSize: context.fit(36, 26),
+              fontWeight: FontWeight.w500,
+              color: AppColors.primary,
+            ),
           ),
         ),
         const SizedBox(width: 14),
@@ -244,6 +253,26 @@ class _PerfectDays extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A day of the grid popping up; the days follow each other diagonally.
+class _PopIn extends StatelessWidget {
+  const _PopIn({super.key, required this.order, required this.child});
+
+  final int order;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final delay = 35 * order;
+    final total = delay + 380;
+    return CountUp(
+      value: 1,
+      duration: Duration(milliseconds: total),
+      curve: Interval(delay / total, 1, curve: Curves.easeOutBack),
+      builder: (_, v) => Transform.scale(scale: v, child: child),
     );
   }
 }
@@ -278,7 +307,7 @@ class _CalendarDay extends StatelessWidget {
             color: complete
                 ? AppColors.primary
                 : partial
-                ? AppColors.sage
+                ? AppColors.lime
                 : Colors.transparent,
             border: isToday ? Border.all(color: AppColors.primary, width: 1.6) : null,
           ),
@@ -286,7 +315,7 @@ class _CalendarDay extends StatelessWidget {
             '${day.day}',
             style: TextStyle(
               fontSize: 13,
-              fontWeight: complete || isToday ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: complete || isToday ? FontWeight.w500 : FontWeight.w400,
               color: complete ? Colors.white : AppColors.textPrimary,
             ),
           ),

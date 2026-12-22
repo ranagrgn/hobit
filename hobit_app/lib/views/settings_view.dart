@@ -12,6 +12,7 @@ import 'forgot_password_view.dart';
 import 'verify_email_view.dart';
 import 'widgets/common.dart';
 import 'widgets/hobit_avatar.dart';
+import 'widgets/motion.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key, required this.onBack});
@@ -27,8 +28,11 @@ class SettingsView extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: context.fit(const EdgeInsets.fromLTRB(24, 8, 24, 24), const EdgeInsets.fromLTRB(20, 6, 20, 12)),
-        children: [
+        padding: context.fit(
+          const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          const EdgeInsets.fromLTRB(20, 6, 20, 12),
+        ),
+        children: staggered([
           ScreenHeader(
             title: 'Your space.',
             subtitle: 'A routine that works for you.',
@@ -52,7 +56,10 @@ class SettingsView extends StatelessWidget {
                     children: [
                       Text(
                         user?.name ?? '',
-                        style: TextStyle(fontSize: context.fit(16, 14), fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: context.fit(16, 14),
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -68,7 +75,10 @@ class SettingsView extends StatelessWidget {
           SizedBox(height: context.fit(24, 12)),
           const SectionLabel('Account'),
           AppCard(
-            padding: context.fit(const EdgeInsets.symmetric(horizontal: 16, vertical: 4), const EdgeInsets.symmetric(horizontal: 14, vertical: 0)),
+            padding: context.fit(
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+            ),
             child: Column(
               children: [
                 _TapRow(
@@ -121,7 +131,10 @@ class SettingsView extends StatelessWidget {
           SizedBox(height: context.fit(24, 12)),
           const SectionLabel('Notifications'),
           AppCard(
-            padding: context.fit(const EdgeInsets.symmetric(horizontal: 16, vertical: 4), const EdgeInsets.symmetric(horizontal: 14, vertical: 0)),
+            padding: context.fit(
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+            ),
             child: Column(
               children: [
                 _SwitchRow(
@@ -157,9 +170,7 @@ class SettingsView extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            sent
-                                ? 'Test notification sent'
-                                : "Notifications are off. Allow them for hobit in your phone's settings.",
+                            sent ? 'Test notification sent' : "Notifications are off. Allow them for hobit in your phone's settings.",
                           ),
                         ),
                       );
@@ -183,7 +194,7 @@ class SettingsView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(vm.syncStatus, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      Text(vm.syncStatus, style: const TextStyle(fontSize: 14)),
                       const SizedBox(height: 2),
                       Text(
                         vm.syncError ??
@@ -212,7 +223,10 @@ class SettingsView extends StatelessWidget {
                   Text(
                     'A little peace and quiet.',
                     style: TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.primary,
+                    ),
                   ),
                   SizedBox(height: 6),
                   Text('Your habits. Your pace. No pressure.', style: TextStyle(fontSize: 13)),
@@ -227,10 +241,18 @@ class SettingsView extends StatelessWidget {
                 context: context,
                 builder: (c) => AlertDialog(
                   title: const Text('Log out?'),
-                  content: const Text('Reminders on this phone will be turned off until you log in again.'),
+                  content: const Text(
+                    'Reminders on this phone will be turned off until you log in again.',
+                  ),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Log out')),
+                    TextButton(
+                      onPressed: () => Navigator.pop(c, false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: const Text('Log out'),
+                    ),
                   ],
                 ),
               );
@@ -246,7 +268,7 @@ class SettingsView extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
-        ],
+        ]),
       ),
     );
   }
@@ -337,16 +359,22 @@ class _SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return MergeSemantics(
       child: Padding(
-        padding: context.fit(const EdgeInsets.symmetric(vertical: 10), const EdgeInsets.symmetric(vertical: 2)),
+        padding: context.fit(
+          const EdgeInsets.symmetric(vertical: 10),
+          const EdgeInsets.symmetric(vertical: 2),
+        ),
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  Text(title, style: const TextStyle(fontSize: 14)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  ),
                 ],
               ),
             ),
@@ -371,16 +399,18 @@ class _TapRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: context.fit(const EdgeInsets.symmetric(vertical: 16), const EdgeInsets.symmetric(vertical: 10)),
+        padding: context.fit(
+          const EdgeInsets.symmetric(vertical: 16),
+          const EdgeInsets.symmetric(vertical: 10),
+        ),
         child: Row(
           children: [
-            Expanded(
-              child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-            ),
+            Expanded(child: Text(title, style: const TextStyle(fontSize: 14))),
             if (value.isNotEmpty)
-              Text(value,
-                  style: TextStyle(
-                      fontSize: context.fit(14, 13), fontWeight: FontWeight.w600, color: AppColors.primary)),
+              Text(
+                value,
+                style: TextStyle(fontSize: context.fit(14, 13), color: AppColors.primary),
+              ),
             if (icon != null) Icon(icon, size: 20, color: AppColors.primary),
           ],
         ),

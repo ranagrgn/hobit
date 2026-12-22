@@ -50,7 +50,7 @@ class AuthPage extends StatelessWidget {
                     title,
                     style: TextStyle(
                       fontSize: context.fit(28, 22),
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.primary,
                     ),
                   ),
@@ -88,9 +88,7 @@ class PasswordChecklist extends StatelessWidget {
       builder: (_, value, _) => Wrap(
         spacing: 14,
         runSpacing: 6,
-        children: [
-          for (final rule in PasswordRule.values) _Rule(rule, rule.isMet(value.text)),
-        ],
+        children: [for (final rule in PasswordRule.values) _Rule(rule, rule.isMet(value.text))],
       ),
     );
   }

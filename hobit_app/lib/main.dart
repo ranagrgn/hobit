@@ -17,6 +17,7 @@ import 'firebase_options.dart';
 import 'services/notification_service.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'views/auth_gate.dart';
+import 'views/widgets/motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,7 +73,9 @@ class HobitApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: _theme,
       builder: (context, child) =>
-          context.isCompact ? Theme(data: _compactTheme, child: child!) : child!,
+          RespectReduceMotion(
+            child: context.isCompact ? Theme(data: _compactTheme, child: child!) : child!,
+          ),
       home: const AuthGate(),
     );
   }

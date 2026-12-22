@@ -180,7 +180,7 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
             'Add habit',
             style: TextStyle(
               fontSize: context.fit(18, 15),
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: Colors.white,
             ),
           ),

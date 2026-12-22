@@ -29,7 +29,7 @@ class BackLink extends StatelessWidget {
                 style: const TextStyle(
                   color: AppColors.primary,
                   fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ],
@@ -78,7 +78,7 @@ class ScreenHeader extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontSize: context.fit(30, 22),
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: -0.4,
                   color: AppColors.primary,
                 ),
@@ -122,7 +122,7 @@ class AppCard extends StatelessWidget {
       padding: padding ?? EdgeInsets.all(context.fit(16, 12)),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: borderColor == null ? null : Border.all(color: borderColor!),
       ),
       child: child,
@@ -143,7 +143,7 @@ class FieldLabel extends StatelessWidget {
         text,
         style: TextStyle(
           fontSize: context.fit(13, 12),
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           color: AppColors.textPrimary,
         ),
       ),
@@ -167,7 +167,7 @@ class SectionLabel extends StatelessWidget {
         text.toUpperCase(),
         style: TextStyle(
           fontSize: context.fit(12, 11),
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           letterSpacing: 0.6,
           color: AppColors.textPrimary,
         ),

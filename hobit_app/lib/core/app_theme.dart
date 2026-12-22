@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
+
+/// Bundled with the app, see pubspec.yaml.
+const _font = 'Inter';
 
 /// [compact] gives lower fields and buttons for a phone on its side.
 ThemeData buildAppTheme({bool compact = false}) {
@@ -21,16 +23,15 @@ ThemeData buildAppTheme({bool compact = false}) {
   );
 
   final textTheme = base.textTheme.apply(
-    fontFamily: GoogleFonts.inter().fontFamily,
+    fontFamily: _font,
     bodyColor: AppColors.textPrimary,
     displayColor: AppColors.textPrimary,
   );
 
-  OutlineInputBorder border(Color color, [double width = 1]) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: color, width: width),
-      );
+  OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(color: color, width: width),
+  );
 
   return base.copyWith(
     textTheme: textTheme,
@@ -55,7 +56,11 @@ ThemeData buildAppTheme({bool compact = false}) {
         minimumSize: Size.fromHeight(compact ? 46 : 52),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.inter(fontSize: compact ? 14 : 15, fontWeight: FontWeight.w600),
+        textStyle: TextStyle(
+          fontFamily: _font,
+          fontSize: compact ? 14 : 15,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -65,15 +70,17 @@ ThemeData buildAppTheme({bool compact = false}) {
         minimumSize: Size.fromHeight(compact ? 46 : 52),
         side: const BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.inter(fontSize: compact ? 14 : 15, fontWeight: FontWeight.w600),
+        textStyle: TextStyle(
+          fontFamily: _font,
+          fontSize: compact ? 14 : 15,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? AppColors.primary
-            : AppColors.border,
+        (states) => states.contains(WidgetState.selected) ? AppColors.primary : AppColors.border,
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),

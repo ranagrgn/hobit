@@ -11,9 +11,11 @@ import '../viewmodels/home_viewmodel.dart';
 import 'add_habit/add_habit_view.dart';
 import 'avatar_view.dart';
 import 'widgets/add_habit_button.dart';
+import 'widgets/celebration.dart';
 import 'widgets/common.dart';
 import 'widgets/habit_tile.dart';
 import 'widgets/hobit_avatar.dart';
+import 'widgets/motion.dart';
 import 'widgets/quote_line.dart';
 
 class HomeView extends StatelessWidget {
@@ -27,48 +29,66 @@ class HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<HomeViewModel>();
 
-    return SafeArea(
-      bottom: false,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final header = _headerChildren(context, vm);
-          final habitsSection = _habitsChildren(context, vm);
+    return DayCelebration(
+      day: vm.selectedDay,
+      done: vm.doneCount,
+      due: vm.dueCount,
+      child: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final header = staggered(_headerChildren(context, vm));
+            final habitsSection = staggered(_habitsChildren(context, vm), from: 2, header: false);
 
-          if (box.maxWidth < _wideBreakpoint) {
-            return _refreshable(
-              context,
-              vm,
-              ListView(
-                padding: context.fit(const EdgeInsets.fromLTRB(24, 24, 24, 24), const EdgeInsets.fromLTRB(20, 10, 20, 16)),
-                children: [...header, SizedBox(height: context.fit(24, 8)), ...habitsSection],
-              ),
-            );
-          }
-
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 5,
-                child: ListView(
-                  padding: context.fit(const EdgeInsets.fromLTRB(24, 24, 12, 24), const EdgeInsets.fromLTRB(20, 10, 10, 16)),
-                  children: header,
+            if (box.maxWidth < _wideBreakpoint) {
+              return _refreshable(
+                context,
+                vm,
+                ListView(
+                  padding: context.fit(
+                    const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                    const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                  ),
+                  children: [
+                    ...header,
+                    SizedBox(height: context.fit(24, 8)),
+                    ...habitsSection,
+                  ],
                 ),
-              ),
-              Expanded(
-                flex: 6,
-                child: _refreshable(
-                  context,
-                  vm,
-                  ListView(
-                    padding: context.fit(const EdgeInsets.fromLTRB(12, 24, 24, 24), const EdgeInsets.fromLTRB(10, 10, 20, 16)),
-                    children: habitsSection,
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: ListView(
+                    padding: context.fit(
+                      const EdgeInsets.fromLTRB(24, 24, 12, 24),
+                      const EdgeInsets.fromLTRB(20, 10, 10, 16),
+                    ),
+                    children: header,
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+                Expanded(
+                  flex: 6,
+                  child: _refreshable(
+                    context,
+                    vm,
+                    ListView(
+                      padding: context.fit(
+                        const EdgeInsets.fromLTRB(12, 24, 24, 24),
+                        const EdgeInsets.fromLTRB(10, 10, 20, 16),
+                      ),
+                      children: habitsSection,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -79,11 +99,7 @@ class HomeView extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: RefreshIndicator(
-            color: AppColors.primary,
-            onRefresh: vm.refresh,
-            child: list,
-          ),
+          child: RefreshIndicator(color: AppColors.primary, onRefresh: vm.refresh, child: list),
         ),
         Padding(
           padding: context.fit(
@@ -112,7 +128,7 @@ class HomeView extends StatelessWidget {
                     'A little better, daily.',
                     style: TextStyle(
                       fontSize: context.fit(28, 22),
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: -0.5,
                       color: AppColors.primary,
                     ),
@@ -155,13 +171,16 @@ class HomeView extends StatelessWidget {
           Expanded(
             child: Text(
               'Your habits',
-              style: TextStyle(fontSize: context.fit(20, 16), fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: context.fit(20, 16), fontWeight: FontWeight.w500),
             ),
           ),
           if (habits.isNotEmpty)
-            Text(
-              '${vm.doneCount} / ${vm.dueCount} done',
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            Bump(
+              value: vm.doneCount,
+              child: Text(
+                '${vm.doneCount} / ${vm.dueCount} done',
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
             ),
         ],
       ),
@@ -178,7 +197,7 @@ class HomeView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
                 color: AppColors.error,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: const Icon(Icons.delete_outline, color: Colors.white),
             ),
@@ -237,7 +256,7 @@ class HomeView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Text(
                   habit.title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
                 ),
               ),
               Padding(
@@ -353,9 +372,9 @@ class _ComingUpRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -372,7 +391,7 @@ class _ComingUpRow extends StatelessWidget {
                   habit.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                 ),
               ),
               const SizedBox(width: 8),
@@ -432,7 +451,7 @@ class _InviteCardState extends State<_InviteCard> {
               Expanded(
                 child: Text(
                   '$name invited you to “$title” together',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                 ),
               ),
             ],
@@ -449,7 +468,10 @@ class _InviteCardState extends State<_InviteCard> {
                 child: OutlinedButton(
                   onPressed: _busy
                       ? null
-                      : () => _run(() => widget.vm.declineInvite(widget.invite), 'Invitation declined'),
+                      : () => _run(
+                          () => widget.vm.declineInvite(widget.invite),
+                          'Invitation declined',
+                        ),
                   child: const Text('Decline'),
                 ),
               ),
@@ -528,27 +550,39 @@ class _DayCell extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: context.fit(64, 52),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.card,
-            borderRadius: BorderRadius.circular(12),
-            border: isToday && !selected ? Border.all(color: AppColors.primary) : null,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                AppDates.weekdayShort[day.weekday - 1],
-                style: TextStyle(fontSize: 11, color: selected ? Colors.white70 : AppColors.textSecondary),
-              ),
-              SizedBox(height: context.fit(4, 2)),
-              Text(
-                '${day.day}',
-                style: TextStyle(fontSize: context.fit(16, 15), fontWeight: FontWeight.w600, color: fg),
-              ),
-            ],
+        child: AnimatedScale(
+          scale: selected ? 1.08 : 1,
+          duration: context.motion(const Duration(milliseconds: 320)),
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: context.motion(const Duration(milliseconds: 220)),
+            height: context.fit(64, 52),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : AppColors.card,
+              borderRadius: BorderRadius.circular(12),
+              border: isToday && !selected ? Border.all(color: AppColors.primary) : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  AppDates.weekdayShort[day.weekday - 1],
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: selected ? Colors.white70 : AppColors.textSecondary,
+                  ),
+                ),
+                SizedBox(height: context.fit(4, 2)),
+                Text(
+                  '${day.day}',
+                  style: TextStyle(
+                    fontSize: context.fit(16, 15),
+                    fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                    color: fg,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -563,50 +597,156 @@ class _ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = vm.isToday ? "TODAY'S PROGRESS" : AppDates.shortDate(vm.selectedDay).toUpperCase();
-    return AppCard(
-      color: AppColors.primary,
-      padding: context.fit(const EdgeInsets.all(18), const EdgeInsets.all(14)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: context.fit(11, 10),
-              letterSpacing: 0.6,
-              fontWeight: FontWeight.w600,
-              color: Colors.white70,
+    final label = vm.isToday
+        ? "TODAY'S PROGRESS"
+        : AppDates.shortDate(vm.selectedDay).toUpperCase();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(context.fit(24, 18)),
+      child: CountUp(
+        value: vm.progress,
+        duration: const Duration(milliseconds: 1100),
+        builder: (context, value) => CustomPaint(
+          painter: _CardPainter(value),
+          child: Padding(
+            padding: context.fit(const EdgeInsets.all(18), const EdgeInsets.all(14)),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: _texts(context, label)),
+                    const SizedBox(width: 12),
+                    _DayRing(
+                      value: value,
+                      complete: vm.dueCount > 0 && vm.doneCount == vm.dueCount,
+                    ),
+                  ],
+                ),
+                SizedBox(height: context.fit(14, 8)),
+                const QuoteLine(),
+              ],
             ),
           ),
-          SizedBox(height: context.fit(8, 4)),
-          Text(
-            vm.progressTitle,
-            style: TextStyle(fontSize: context.fit(24, 18), fontWeight: FontWeight.w700, color: Colors.white),
+        ),
+      ),
+    );
+  }
+
+  Widget _texts(BuildContext context, String label) {
+    const soft = Color(0xE6FFFFFF);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: context.fit(11, 10),
+            letterSpacing: 0.6,
+            fontWeight: FontWeight.w500,
+            color: soft,
           ),
-          SizedBox(height: context.fit(4, 2)),
-          Text(
-            vm.progressMessage,
-            style: TextStyle(fontSize: context.fit(13, 12), color: Colors.white70),
+        ),
+        SizedBox(height: context.fit(8, 4)),
+        Text(
+          vm.progressTitle,
+          style: TextStyle(
+            fontSize: context.fit(24, 18),
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
           ),
-          SizedBox(height: context.fit(14, 10)),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: vm.progress),
-              duration: const Duration(milliseconds: 450),
-              curve: Curves.easeOutCubic,
-              builder: (_, value, _) => LinearProgressIndicator(
-                value: value,
-                minHeight: 6,
-                backgroundColor: Colors.white24,
-                valueColor: const AlwaysStoppedAnimation(Colors.white),
+        ),
+        SizedBox(height: context.fit(4, 2)),
+        Text(
+          vm.progressMessage,
+          style: TextStyle(fontSize: context.fit(13, 12), color: soft),
+        ),
+      ],
+    );
+  }
+}
+
+/// Green with soft bubbles that drift as the day fills up.
+class _CardPainter extends CustomPainter {
+  const _CardPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final area = Offset.zero & size;
+    canvas.drawRect(
+      area,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: AppColors.cardGradient,
+        ).createShader(area),
+    );
+    final bubble = Paint()..color = const Color(0x12FFFFFF);
+    final w = size.width, h = size.height;
+    canvas
+      ..drawCircle(Offset(w * (0.95 - 0.25 * progress), h * 0.1), h * 0.55, bubble)
+      ..drawCircle(Offset(w * (0.15 + 0.35 * progress), h * 1.05), h * 0.45, bubble)
+      ..drawCircle(
+        Offset(w * (0.6 + 0.3 * progress), h * (0.95 - 0.3 * progress)),
+        h * 0.22,
+        bubble,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_CardPainter old) => old.progress != progress;
+}
+
+/// The day as a ring, like the o in the logo; a tick appears when all is done.
+class _DayRing extends StatelessWidget {
+  const _DayRing({required this.value, required this.complete});
+
+  final double value;
+  final bool complete;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = context.fit(78.0, 58.0);
+    return ExcludeSemantics(
+      child: Bump(
+        value: complete,
+        child: SizedBox.square(
+          dimension: size,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(4),
+                child: CircularProgressIndicator(
+                  value: value,
+                  strokeWidth: context.fit(8, 6),
+                  strokeCap: StrokeCap.round,
+                  color: AppColors.lime,
+                  backgroundColor: Colors.white24,
+                ),
               ),
-            ),
+              Center(
+                child: AnimatedSwitcher(
+                  duration: context.motion(const Duration(milliseconds: 350)),
+                  switchInCurve: Curves.easeOutBack,
+                  transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                  child: complete
+                      ? Icon(Icons.check_rounded, size: size * 0.5, color: AppColors.lime)
+                      : Text(
+                          '${(value * 100).round()}%',
+                          textScaler: TextScaler.noScaling,
+                          style: TextStyle(
+                            fontSize: context.fit(17, 13),
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
+              ),
+            ],
           ),
-          SizedBox(height: context.fit(14, 10)),
-          const QuoteLine(),
-        ],
+        ),
       ),
     );
   }
@@ -620,14 +760,17 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: context.fit(const EdgeInsets.symmetric(vertical: 28, horizontal: 20), const EdgeInsets.symmetric(vertical: 18, horizontal: 16)),
+      padding: context.fit(
+        const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+        const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+      ),
       child: Column(
         children: [
           const Icon(Icons.spa_outlined, size: 36, color: AppColors.primary),
           const SizedBox(height: 10),
           Text(
             hasAnyHabit ? 'Nothing planned for this day' : 'No habits yet',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
           Text(
