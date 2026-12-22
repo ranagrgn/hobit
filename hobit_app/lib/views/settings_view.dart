@@ -5,6 +5,8 @@ import '../core/app_colors.dart';
 import '../core/friend_search.dart';
 import '../data/remote/buddy_service.dart';
 import '../viewmodels/settings_viewmodel.dart';
+import 'forgot_password_view.dart';
+import 'verify_email_view.dart';
 import 'widgets/common.dart';
 
 class SettingsView extends StatelessWidget {
@@ -76,6 +78,44 @@ class SettingsView extends StatelessWidget {
             'Friends can find you by your name or nickname.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
+          if (user?.hasPassword ?? false) ...[
+            const SizedBox(height: 24),
+            const SectionLabel('Account'),
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Column(
+                children: [
+                  _TapRow(
+                    title: 'Email address',
+                    value: vm.needsVerification ? 'Verify now' : 'Verified',
+                    onTap: vm.needsVerification
+                        ? () async {
+                            await Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (c) => VerifyEmailView(onDone: () => Navigator.pop(c)),
+                              ),
+                            );
+                            vm.refreshUser();
+                          }
+                        : null,
+                  ),
+                  const Divider(height: 1, color: AppColors.border),
+                  _TapRow(
+                    title: 'Change password',
+                    value: '',
+                    icon: Icons.chevron_right,
+                    onTap: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ForgotPasswordView(email: user!.email, isChange: true),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           const SectionLabel('Notifications'),
           AppCard(
@@ -310,7 +350,7 @@ class _TapRow extends StatelessWidget {
 
   final String title;
   final String value;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final IconData? icon;
 
   @override

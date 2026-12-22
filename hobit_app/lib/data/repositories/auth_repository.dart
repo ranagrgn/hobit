@@ -31,6 +31,16 @@ class AuthRepository {
     await cred.user?.reload();
   }
 
+  /// Emails the signed-in user a link that confirms their address.
+  Future<void> sendEmailVerification() async =>
+      _auth.currentUser?.sendEmailVerification();
+
+  /// Asks the server whether the link has been opened in the meantime.
+  Future<bool> refreshEmailVerified() async {
+    await _auth.currentUser?.reload();
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
   /// Google sign-in through Firebase's own provider flow, so no extra
   /// google_sign_in package is needed. On Android the SHA-1 key of the app
   /// must be added in the Firebase console (see KURULUM.md).
@@ -50,5 +60,11 @@ class AuthRepository {
 
   AppUser? _toAppUser(User? u) => u == null
       ? null
-      : AppUser(uid: u.uid, email: u.email ?? '', displayName: u.displayName);
+      : AppUser(
+          uid: u.uid,
+          email: u.email ?? '',
+          displayName: u.displayName,
+          emailVerified: u.emailVerified,
+          hasPassword: u.providerData.any((p) => p.providerId == 'password'),
+        );
 }

@@ -10,8 +10,10 @@ import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../models/app_user.dart';
 import '../services/notification_service.dart';
+import '../viewmodels/auth_viewmodel.dart';
 import 'login_view.dart';
 import 'main_shell.dart';
+import 'verify_email_view.dart';
 import 'widgets/hobit_logo.dart';
 
 /// Shows the Login screen or the signed-in app, and opens the user's local
@@ -85,6 +87,11 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     if (_checking || _opening) return const _Splash();
     if (_user == null) return const LoginView();
+    // Only right after registering. Existing accounts are never held up here;
+    // they can verify their address from Settings.
+    if (context.select<AuthViewModel, bool>((vm) => vm.welcomePending)) {
+      return VerifyEmailView(onDone: context.read<AuthViewModel>().finishWelcome, isWelcome: true);
+    }
     return MainShell(key: ValueKey(_user!.uid));
   }
 }

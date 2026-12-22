@@ -34,6 +34,13 @@ class SettingsViewModel extends ChangeNotifier {
 
   bool get loaded => _loaded;
   AppUser? get user => _auth.currentUser;
+
+  /// True for password accounts whose verification link was never opened.
+  bool get needsVerification => (user?.hasPassword ?? false) && !user!.emailVerified;
+
+  /// Shows the current state again after the verification screen closes.
+  void refreshUser() => notifyListeners();
+
   String? get nickname => _buddies.nickname;
 
   /// Throws a BuddyException with a readable reason, e.g. when it is taken.
