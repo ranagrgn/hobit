@@ -16,6 +16,7 @@ class Buddy {
     required this.status,
     required this.invitedBy,
     required this.checkins,
+    this.targetValue = 1,
   });
 
   static const pending = 'pending';
@@ -31,6 +32,9 @@ class Buddy {
   final String status;
   final String invitedBy;
   final Map<String, Map<String, bool>> checkins;
+
+  /// Daily goal of the shared habit (1 = simple check-off).
+  final int targetValue;
 
   bool get isPending => status == pending;
   bool get isActive => status == active;
@@ -86,6 +90,7 @@ class Buddy {
       status: (d['status'] as String?) ?? pending,
       invitedBy: (d['invitedBy'] as String?) ?? '',
       checkins: checkins,
+      targetValue: (d['targetValue'] as num?)?.toInt() ?? 1,
     );
   }
 }

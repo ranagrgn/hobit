@@ -66,6 +66,7 @@ class BuddyRepository extends ChangeNotifier {
     required String friendEmail,
     required String habitTitle,
     required List<int> repeatDays,
+    int targetValue = 1,
   }) async {
     final me = _me;
     if (me == null) throw BuddyException('Please log in again.');
@@ -82,6 +83,7 @@ class BuddyRepository extends ChangeNotifier {
         friendName: friend.name,
         habitTitle: habitTitle,
         repeatDays: repeatDays,
+        targetValue: targetValue,
       );
     } catch (_) {
       throw BuddyException('Could not send the invitation. Check your connection.');

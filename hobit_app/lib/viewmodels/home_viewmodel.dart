@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/app_dates.dart';
+import '../core/habit_progress.dart';
 import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../models/buddy.dart';
@@ -59,9 +60,29 @@ class HomeViewModel extends ChangeNotifier {
 
   bool isDone(Habit h) => _repo.isCompleted(h.id, _selectedDay);
 
+  /// Daily goal of a habit (1 for a simple check box).
+  int targetOf(Habit h) => HabitProgress.goal(h.targetValue);
+
+  /// How many times the habit was done on the selected day.
+  int countOf(Habit h) => _repo.countOn(h.id, _selectedDay);
+
+  Future<void> increment(Habit h) => _repo.setCount(h, _selectedDay, countOf(h) + 1);
+
+  Future<void> decrement(Habit h) => _repo.setCount(h, _selectedDay, countOf(h) - 1);
+
   int get doneCount => dueHabits.where(isDone).length;
   int get dueCount => dueHabits.length;
-  double get progress => dueCount == 0 ? 0 : doneCount / dueCount;
+
+  /// Partly done counter habits count partly (3 of 10 glasses = 0.3).
+  double get progress {
+    final list = dueHabits;
+    if (list.isEmpty) return 0;
+    final sum = list.fold<double>(
+      0,
+      (total, h) => total + HabitProgress.fraction(countOf(h), h.targetValue),
+    );
+    return sum / list.length;
+  }
 
   String get progressTitle =>
       dueCount == 0 ? 'No habits today' : '$doneCount of $dueCount habits';
@@ -108,6 +129,7 @@ class HomeViewModel extends ChangeNotifier {
       repeatDays: b.repeatDays.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : b.repeatDays,
       startDate: AppDates.today(),
       updatedAt: DateTime.now().millisecondsSinceEpoch,
+      targetValue: b.targetValue,
       buddyId: b.id,
     );
     await _repo.saveHabit(habit);

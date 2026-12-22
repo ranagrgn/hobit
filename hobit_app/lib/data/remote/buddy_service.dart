@@ -65,12 +65,14 @@ class BuddyService {
     required String friendName,
     required String habitTitle,
     required List<int> repeatDays,
+    int targetValue = 1,
   }) {
     return _buddies.doc(buddyId).set({
       'members': [me.uid, friendUid],
       'memberNames': {me.uid: me.name, friendUid: friendName},
       'habitTitle': habitTitle,
       'repeatDays': repeatDays,
+      'targetValue': targetValue,
       'status': Buddy.pending,
       'invitedBy': me.uid,
       'checkins': <String, dynamic>{},

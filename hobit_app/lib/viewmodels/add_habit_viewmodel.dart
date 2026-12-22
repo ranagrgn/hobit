@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_dates.dart';
+import '../core/habit_progress.dart';
 import '../data/remote/buddy_service.dart';
 import '../data/repositories/buddy_repository.dart';
 import '../data/repositories/habit_repository.dart';
@@ -28,6 +29,7 @@ class AddHabitViewModel extends ChangeNotifier {
       _reminderTime = _parse(e.reminderTime ?? defaultReminder);
       _scheduleType = _typeFor(_days);
       _priority = e.priority;
+      _target = HabitProgress.goal(e.targetValue);
     } else {
       _reminderTime = _parse(defaultReminder);
     }
@@ -40,14 +42,16 @@ class AddHabitViewModel extends ChangeNotifier {
   int _step = 1;
   String _title = '';
   DateTime _startDate = AppDates.today();
-  ScheduleType _scheduleType = ScheduleType.everyDay;
-  Set<int> _days = {1, 2, 3, 4, 5, 6, 7};
+  // New habits start with no day selected: tapping a day adds it.
+  ScheduleType _scheduleType = ScheduleType.custom;
+  Set<int> _days = {};
   bool _reminderEnabled = true;
   late TimeOfDay _reminderTime;
   bool _saving = false;
   String? _titleError;
   String? _daysError;
   int _priority = HabitPriority.medium;
+  int _target = 1;
   String _friendEmail = '';
   String? _friendError;
 
@@ -63,6 +67,9 @@ class AddHabitViewModel extends ChangeNotifier {
   String? get titleError => _titleError;
   String? get daysError => _daysError;
   int get priority => _priority;
+
+  /// Daily goal: 1 = simple check box, more = counter (10 glasses, 35 prayers).
+  int get target => _target;
   String? get friendError => _friendError;
 
   /// A duo streak can only be started when creating a habit.
@@ -79,8 +86,11 @@ class AddHabitViewModel extends ChangeNotifier {
   String get reminderLabel =>
       AppDates.formatTime(AppDates.timeKey(_reminderTime.hour, _reminderTime.minute));
 
-  String get daysPerWeekLabel =>
-      _days.length == 1 ? '1 day a week' : '${_days.length} days a week';
+  String get daysPerWeekLabel => switch (_days.length) {
+        0 => 'Tap the days you want',
+        1 => '1 day a week',
+        final n => '$n days a week',
+      };
 
   // ---------- Step 1 ----------
 
@@ -94,6 +104,11 @@ class AddHabitViewModel extends ChangeNotifier {
 
   void setPriority(int p) {
     _priority = p;
+    notifyListeners();
+  }
+
+  void setTarget(int value) {
+    _target = HabitProgress.goal(value);
     notifyListeners();
   }
 
@@ -128,7 +143,10 @@ class AddHabitViewModel extends ChangeNotifier {
 
   // ---------- Step 2 ----------
 
+  /// "Every day" and "Weekdays" fill the days in; switching from them to
+  /// "Custom" clears the row so the user picks days one by one.
   void setScheduleType(ScheduleType type) {
+    if (type == _scheduleType) return;
     _scheduleType = type;
     switch (type) {
       case ScheduleType.everyDay:
@@ -136,7 +154,7 @@ class AddHabitViewModel extends ChangeNotifier {
       case ScheduleType.weekdays:
         _days = {1, 2, 3, 4, 5};
       case ScheduleType.custom:
-        break; // keep current selection
+        _days = {};
     }
     _daysError = null;
     notifyListeners();
@@ -192,6 +210,7 @@ class AddHabitViewModel extends ChangeNotifier {
             friendEmail: friend,
             habitTitle: _title.trim(),
             repeatDays: sortedDays,
+            targetValue: _target,
           );
         } on BuddyException catch (err) {
           _friendError = err.message;
@@ -210,6 +229,7 @@ class AddHabitViewModel extends ChangeNotifier {
               startDate: _startDate,
               updatedAt: DateTime.now().millisecondsSinceEpoch,
               priority: _priority,
+              targetValue: _target,
               buddyId: buddyId,
             )
           : e.copyWith(
@@ -219,6 +239,7 @@ class AddHabitViewModel extends ChangeNotifier {
               reminderEnabled: _reminderEnabled,
               startDate: _startDate,
               priority: _priority,
+              targetValue: _target,
             );
       await _repo.saveHabit(habit);
       return true;

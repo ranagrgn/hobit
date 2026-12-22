@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/app_dates.dart';
+import '../../core/habit_progress.dart';
 import '../../data/repositories/buddy_repository.dart';
 import '../../data/repositories/habit_repository.dart';
 import '../../data/repositories/settings_repository.dart';
@@ -176,6 +178,15 @@ class _StepOneState extends State<_StepOne> {
                       ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 20),
+              const FieldLabel('Times per day'),
+              _GoalPicker(value: vm.target, onChanged: vm.setTarget),
+              const SizedBox(height: 6),
+              const Text(
+                'Use 1 for a simple check-off. Use more for things you repeat, '
+                'like 10 glasses of water.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 20),
               const FieldLabel('Start date'),
@@ -378,6 +389,124 @@ class _StepTwo extends StatelessWidget {
             'Consistency starts with one small step.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Daily goal: quick choices, a stepper, and tap-the-number to type any value.
+class _GoalPicker extends StatelessWidget {
+  const _GoalPicker({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  static const _quick = [1, 3, 5, 10];
+
+  Future<void> _typeNumber(BuildContext context) async {
+    final typed = await showDialog<int>(
+      context: context,
+      builder: (_) => _NumberDialog(initial: value),
+    );
+    if (typed != null) onChanged(typed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Less',
+                onPressed: value > 1 ? () => onChanged(value - 1) : null,
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _typeNumber(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      value == 1 ? 'Once a day' : '$value times a day',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'More',
+                onPressed: value < HabitProgress.maxGoal ? () => onChanged(value + 1) : null,
+                icon: const Icon(Icons.add_circle_outline),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final n in _quick)
+                ChoiceChip(
+                  label: Text('$n'),
+                  selected: value == n,
+                  onSelected: (_) => onChanged(n),
+                ),
+              ActionChip(
+                label: const Text('Other'),
+                onPressed: () => _typeNumber(context),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NumberDialog extends StatefulWidget {
+  const _NumberDialog({required this.initial});
+
+  final int initial;
+
+  @override
+  State<_NumberDialog> createState() => _NumberDialogState();
+}
+
+class _NumberDialogState extends State<_NumberDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: '${widget.initial}');
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Times per day'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        maxLength: 2,
+        decoration: InputDecoration(helperText: '1 to ${HabitProgress.maxGoal}'),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, int.tryParse(_controller.text) ?? 1),
+          child: const Text('OK'),
         ),
       ],
     );

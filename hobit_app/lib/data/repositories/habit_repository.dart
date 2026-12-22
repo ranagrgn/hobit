@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../core/app_dates.dart';
+import '../../core/habit_progress.dart';
 import '../../core/habit_stats.dart';
 import '../../models/buddy.dart';
 import '../../models/completion.dart';
@@ -58,8 +59,19 @@ class HabitRepository extends ChangeNotifier {
       _habits.where((h) => h.pendingSync).length +
       _completions.values.where((c) => c.pendingSync).length;
 
-  bool isCompleted(String habitId, DateTime day) =>
-      _completions[Completion.idForDay(habitId, day)]?.isDone ?? false;
+  /// True when the habit's goal for [day] is reached
+  /// (one check for a simple habit, "10 of 10" for a counter habit).
+  bool isCompleted(String habitId, DateTime day) {
+    final c = _completions[Completion.idForDay(habitId, day)];
+    if (c == null || !c.isDone) return false;
+    return HabitProgress.reached(c.achievedValue, habitById(habitId)?.targetValue ?? 1);
+  }
+
+  /// How many times the habit was done on [day] (0 when never).
+  int countOn(String habitId, DateTime day) {
+    final c = _completions[Completion.idForDay(habitId, day)];
+    return (c == null || !c.isDone) ? 0 : c.achievedValue;
+  }
 
   HabitStats get stats => HabitStats(habits, isCompleted);
 
@@ -137,28 +149,40 @@ class HabitRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> toggleCompletion(Habit habit, DateTime day) async {
+  /// Check box habits: done <-> not done.
+  Future<void> toggleCompletion(Habit habit, DateTime day) {
+    final goal = HabitProgress.goal(habit.targetValue);
+    return setCount(habit, day, isCompleted(habit.id, day) ? 0 : goal);
+  }
+
+  /// Counter habits: sets how many times the habit was done on [day]
+  /// (kept between 0 and the daily goal). The same record is used for both
+  /// kinds of habit: `achievedValue` is the count, 0 means "not done".
+  Future<void> setCount(Habit habit, DateTime day, int count) async {
     final uid = _requireUid();
     final d = AppDates.dateOnly(day);
     if (d.isAfter(AppDates.today())) return; // can't complete the future
+    final value = HabitProgress.clampCount(count, habit.targetValue);
     final now = DateTime.now().millisecondsSinceEpoch;
     final existing = _completions[Completion.idForDay(habit.id, d)];
+    final wasDone = isCompleted(habit.id, d);
 
     final Completion next;
     if (existing == null) {
+      if (value == 0) return;
       next = Completion(
         habitId: habit.id,
         ownerId: uid,
         localDate: AppDates.key(d),
-        achievedValue: habit.targetValue,
+        achievedValue: value,
         completedAt: now,
         updatedAt: now,
       );
     } else {
-      final nowDone = existing.isDeleted; // toggling
       next = existing.copyWith(
-        isDeleted: !nowDone,
-        completedAt: nowDone ? now : existing.completedAt,
+        achievedValue: value,
+        isDeleted: value == 0,
+        completedAt: value > 0 ? now : existing.completedAt,
         updatedAt: now,
         pendingSync: true,
       );
@@ -169,9 +193,11 @@ class HabitRepository extends ChangeNotifier {
     await _local.upsertCompletion(next);
     unawaited(_pushPendingSafely());
 
+    // The duo streak only cares about "goal reached or not".
     final buddyId = habit.buddyId;
-    if (buddyId != null) {
-      unawaited(_buddies.checkIn(buddyId, d, next.isDone).catchError((Object e) {
+    final nowDone = isCompleted(habit.id, d);
+    if (buddyId != null && nowDone != wasDone) {
+      unawaited(_buddies.checkIn(buddyId, d, nowDone).catchError((Object e) {
         debugPrint('Duo check-in failed: $e');
       }));
     }
