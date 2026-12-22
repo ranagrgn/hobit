@@ -16,6 +16,7 @@ import 'package:hobit/services/notification_service.dart';
 import 'package:hobit/viewmodels/auth_viewmodel.dart';
 import 'package:hobit/views/auth_gate.dart';
 import 'package:hobit/views/forgot_password_view.dart';
+import 'package:hobit/views/intro_view.dart';
 import 'package:hobit/views/login_view.dart';
 import 'package:hobit/views/verify_email_view.dart';
 import 'package:provider/provider.dart';
@@ -141,6 +142,14 @@ void main() {
         ),
       );
 
+  Future<void> skipIntro(WidgetTester tester) async {
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(IntroView), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.byType(IntroView), findsNothing);
+  }
+
   Future<void> tapText(WidgetTester tester, String text) async {
     final target = find.text(text).last;
     await tester.ensureVisible(target);
@@ -179,7 +188,7 @@ void main() {
     await pump(tester, const AuthGate());
     auth.users.add(null);
     await tester.pump();
-    await tester.pump();
+    await skipIntro(tester);
     await fillRegister(tester);
 
     expect(find.byType(VerifyEmailView), findsOneWidget);
@@ -190,6 +199,7 @@ void main() {
     // Logging out from here returns to a clean login form.
     await tapText(tester, 'Wrong address? Log out');
     expect(find.byType(LoginView), findsOneWidget);
+    expect(find.byType(IntroView), findsNothing); // only when the app opens
     expect(vm.isLogin, isTrue);
     expect(vm.welcomePending, isFalse);
   });
@@ -232,7 +242,7 @@ void main() {
     await pump(tester, const AuthGate());
     auth.users.add(null);
     await tester.pump();
-    await tester.pump();
+    await skipIntro(tester);
     await fillRegister(tester);
     expect(find.textContaining('already taken'), findsOneWidget);
     await tester.pumpWidget(const SizedBox()); // stops the resend countdown

@@ -13,6 +13,85 @@ class HobitLogo extends StatelessWidget {
 
   final double size;
 
+  /// Radius of the ring, as a fraction of the logo size.
+  static const ringRadius = 0.2383;
+
+  /// How far the ring sits from the middle of the wordmark, as a fraction of
+  /// the logo size.
+  static const ringOffsetX = _LogoPainter._ringX - _LogoPainter.width / 2;
+
+  /// Part of the ring that is filled in the finished logo.
+  static const ringFill = 292 / 360;
+
+  /// Paints the logo with its ring centred on [ringCenter].
+  ///
+  /// The defaults give the finished logo. The intro animates [letters] (0 hides
+  /// them behind the ring, 1 is fully out), [ring] and [tick] (0 to 1 drawn).
+  static void paint(
+    Canvas canvas, {
+    required Offset ringCenter,
+    required double size,
+    double letters = 1,
+    double ring = ringFill,
+    double tick = 1,
+    double opacity = 1,
+    Color color = AppColors.primary,
+    Color trackColor = AppColors.logoTrack,
+  }) {
+    Color fade(Color c) => c.withValues(alpha: c.a * opacity);
+
+    canvas.save();
+    canvas.translate(ringCenter.dx, ringCenter.dy);
+    canvas.scale(size);
+    canvas.translate(-_LogoPainter._ringX, -_LogoPainter._ringY);
+
+    if (letters >= 1) {
+      canvas.drawPath(_LogoPainter._letters, Paint()..color = fade(color));
+    } else if (letters > 0) {
+      // "h" slides out to the left of the ring, "bit" to the right.
+      final paint = Paint()..color = fade(color).withValues(alpha: color.a * opacity * letters);
+      const x = _LogoPainter._ringX;
+      for (final side in const [-1.0, 1.0]) {
+        canvas.save();
+        canvas.clipRect(side < 0
+            ? const Rect.fromLTRB(-1, -2, x - ringRadius, 1)
+            : const Rect.fromLTRB(x + ringRadius, -2, 4, 1));
+        canvas.translate(-side * (1 - letters) * 0.9, 0);
+        canvas.clipRect(side < 0
+            ? const Rect.fromLTRB(-1, -2, x, 1)
+            : const Rect.fromLTRB(x, -2, 4, 1));
+        canvas.drawPath(_LogoPainter._letters, paint);
+        canvas.restore();
+      }
+    }
+
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 0.0967;
+    canvas.drawOval(_LogoPainter._ring, stroke..color = fade(trackColor));
+    if (ring > 0) {
+      canvas.drawArc(
+        _LogoPainter._ring,
+        -math.pi / 2,
+        math.min(ring, 1) * 2 * math.pi,
+        false,
+        stroke..color = fade(color),
+      );
+    }
+    if (tick > 0) {
+      final metric = _LogoPainter._tick.computeMetrics().first;
+      canvas.drawPath(
+        tick >= 1 ? _LogoPainter._tick : metric.extractPath(0, metric.length * tick),
+        stroke
+          ..color = fade(AppColors.logoTick)
+          ..strokeWidth = 0.0829,
+      );
+    }
+    canvas.restore();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -101,35 +180,19 @@ class _LogoPainter extends CustomPainter {
     ..lineTo(0.8937, -0.197)
     ..lineTo(1.018, -0.3334);
 
+  static const _ringX = 0.9178;
+  static const _ringY = -0.2729;
   static final Rect _ring = Rect.fromCircle(
-    center: const Offset(0.9178, -0.2729),
-    radius: 0.2383,
+    center: const Offset(_ringX, _ringY),
+    radius: HobitLogo.ringRadius,
   );
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.height);
-    canvas.translate(0, _baseline);
-    canvas.drawPath(_letters, Paint()..color = AppColors.primary);
-
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = 0.0967;
-    canvas.drawOval(_ring, stroke..color = AppColors.logoTrack);
-    canvas.drawArc(
-      _ring,
-      -math.pi / 2,
-      292 * math.pi / 180,
-      false,
-      stroke..color = AppColors.primary,
-    );
-    canvas.drawPath(
-      _tick,
-      stroke
-        ..color = AppColors.logoTick
-        ..strokeWidth = 0.0829,
+    HobitLogo.paint(
+      canvas,
+      ringCenter: Offset(_ringX, _baseline + _ringY) * size.height,
+      size: size.height,
     );
   }
 

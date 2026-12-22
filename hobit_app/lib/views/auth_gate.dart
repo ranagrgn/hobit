@@ -11,6 +11,7 @@ import '../data/repositories/habit_repository.dart';
 import '../models/app_user.dart';
 import '../services/notification_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
+import 'intro_view.dart';
 import 'login_view.dart';
 import 'main_shell.dart';
 import 'verify_email_view.dart';
@@ -30,6 +31,9 @@ class _AuthGateState extends State<AuthGate> {
   AppUser? _user;
   bool _checking = true;
   bool _opening = false;
+
+  // The intro only plays when the app starts signed out, not after a log out.
+  bool _showIntro = true;
 
   @override
   void initState() {
@@ -67,6 +71,7 @@ class _AuthGateState extends State<AuthGate> {
       _user = user;
       _checking = false;
       _opening = true;
+      _showIntro = false;
     });
     final notifications = context.read<NotificationService>();
     final remote = context.read<FirestoreService>();
@@ -86,7 +91,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_checking || _opening) return const _Splash();
-    if (_user == null) return const LoginView();
+    if (_user == null) return IntroGate(play: _showIntro, child: const LoginView());
     // Only right after registering. Existing accounts are never held up here;
     // they can verify their address from Settings.
     if (context.select<AuthViewModel, bool>((vm) => vm.welcomePending)) {
