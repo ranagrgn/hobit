@@ -70,8 +70,11 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
           ? 'We sent a link to ${vm.email}. Open it, then come back here.'
           : 'Send a link to ${vm.email}, open it, then come back here.',
       children: [
-        const AuthMessage(
-          text: 'Nothing there after a minute? Look in your spam or junk folder.',
+        AuthMessage(
+          text: vm.verificationResent
+              ? 'A new link is on its way. Open only the newest email, '
+                  'older links may no longer work.'
+              : 'Nothing there after a minute? Look in your spam or junk folder.',
           isError: false,
         ),
         if (vm.error != null) ...[
@@ -94,7 +97,7 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
         ),
         const SizedBox(height: 12),
         OutlinedButton(
-          onPressed: vm.isLoading || vm.resendIn > 0 ? null : vm.sendVerification,
+          onPressed: vm.isLoading || vm.resendIn > 0 ? null : vm.resendVerification,
           child: Text(
             vm.resendIn > 0
                 ? 'Send again in ${vm.resendIn} s'

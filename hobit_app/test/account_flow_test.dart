@@ -284,4 +284,30 @@ void main() {
     await pump(tester, const ForgotPasswordView());
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('one email per registration, and a new one points to the newest link',
+      (tester) async {
+    await pump(tester, const _VerifyHost());
+    final done = vm.register(name: 'Alex', email: 'alex@example.com', password: 'calm2026');
+    await tester.pump(const Duration(milliseconds: 20));
+    await done;
+    await tester.pump();
+    expect(auth.sent, hasLength(1));
+
+    await tapText(tester, 'I have verified my email');
+    expect(find.textContaining('says it has expired'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 61));
+    await tapText(tester, 'Send again');
+    expect(auth.sent, hasLength(2));
+    expect(find.textContaining('Open only the newest email'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+class _VerifyHost extends StatelessWidget {
+  const _VerifyHost();
+
+  @override
+  Widget build(BuildContext context) => VerifyEmailView(onDone: () {}, isWelcome: true);
 }

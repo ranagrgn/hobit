@@ -22,6 +22,7 @@ class AuthViewModel extends ChangeNotifier {
   String? _error;
   bool _welcomePending = false;
   String? _requestedNickname;
+  bool _verificationResent = false;
   String? _resetSentTo;
   int _resendIn = 0;
   Timer? _resendTimer;
@@ -37,6 +38,10 @@ class AuthViewModel extends ChangeNotifier {
   /// Nickname typed while registering. It can only be reserved once the
   /// account exists, so the verification screen takes care of that.
   String? get requestedNickname => _requestedNickname;
+
+  /// True once more than one verification email was sent, so an older link
+  /// may be lying around in the inbox.
+  bool get verificationResent => _verificationResent;
 
   /// Address the last password reset link went to, or null.
   String? get resetSentTo => _resetSentTo;
@@ -112,6 +117,7 @@ class AuthViewModel extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    _verificationResent = false;
     _resendIn = 0; // a password reset just before must not block this email
     await sendVerification();
   }
@@ -122,6 +128,15 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> sendVerification() async {
     if (_resendIn > 0) return;
     if (await _run(_auth.sendEmailVerification)) _startResendTimer();
+  }
+
+  /// Sends a new link when the first one was lost or has expired.
+  Future<void> resendVerification() async {
+    if (_resendIn > 0) return;
+    await sendVerification();
+    if (_error != null) return;
+    _verificationResent = true;
+    notifyListeners();
   }
 
   /// Returns true once the link in the email has been opened. With [quiet]
@@ -137,7 +152,8 @@ class AuthViewModel extends ChangeNotifier {
     var verified = false;
     final ok = await _run(() async => verified = await _auth.refreshEmailVerified());
     if (ok && !verified) {
-      _error = 'Not verified yet. Open the link in the email first, then try again.';
+      _error = 'Not verified yet. If the link says it has expired, tap "Send again" '
+          'and open only the newest email.';
       notifyListeners();
     }
     return verified;
