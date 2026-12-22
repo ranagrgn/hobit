@@ -107,9 +107,11 @@ class SettingsViewModel extends ChangeNotifier {
     await _notifications.setWeeklySummary(value);
   }
 
-  Future<void> sendTestNotification() async {
-    await _notifications.requestPermission();
+  /// Returns false when notifications are not allowed on this phone.
+  Future<bool> sendTestNotification() async {
+    if (!await _notifications.requestPermission()) return false;
     await _notifications.showTestNotification();
+    return true;
   }
 
   Future<void> syncNow() => _habits.syncNow();

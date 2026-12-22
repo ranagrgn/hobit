@@ -150,10 +150,16 @@ class SettingsView extends StatelessWidget {
                   value: '',
                   icon: Icons.notifications_active_outlined,
                   onTap: () async {
-                    await vm.sendTestNotification();
+                    final sent = await vm.sendTestNotification();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Test notification sent')),
+                        SnackBar(
+                          content: Text(
+                            sent
+                                ? 'Test notification sent'
+                                : "Notifications are off. Allow them for hobit in your phone's settings.",
+                          ),
+                        ),
                       );
                     }
                   },
