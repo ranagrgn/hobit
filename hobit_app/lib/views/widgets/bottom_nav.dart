@@ -98,3 +98,32 @@ class _NavItem extends StatelessWidget {
     );
   }
 }
+
+/// Side navigation used instead of the bottom bar on wide screens
+/// (phone in landscape, tablets): it saves vertical space.
+class HobitNavRail extends StatelessWidget {
+  const HobitNavRail({super.key, required this.index, required this.onChanged});
+
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return NavigationRail(
+      selectedIndex: index,
+      onDestinationSelected: onChanged,
+      backgroundColor: AppColors.card,
+      indicatorColor: AppColors.secondary,
+      labelType: NavigationRailLabelType.all,
+      minWidth: 72,
+      destinations: [
+        for (final item in HobitBottomNav._items)
+          NavigationRailDestination(
+            icon: Icon(item.icon, color: AppColors.textSecondary),
+            selectedIcon: Icon(item.active, color: AppColors.primary),
+            label: Text(item.label, style: const TextStyle(fontSize: 11)),
+          ),
+      ],
+    );
+  }
+}

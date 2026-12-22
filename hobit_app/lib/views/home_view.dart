@@ -14,113 +14,166 @@ import 'widgets/quote_line.dart';
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
+  /// Content width from which Home uses two columns
+  /// (phone in landscape, tablets): status on the left, habits on the right.
+  static const _wideBreakpoint = 640.0;
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<HomeViewModel>();
-    final habits = vm.dueHabits;
 
     return SafeArea(
       bottom: false,
-      child: RefreshIndicator(
-        color: AppColors.primary,
-        onRefresh: vm.refresh,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-          children: [
-            const Text(
-              'A little better, daily.',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
-                color: AppColors.primary,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final header = _headerChildren(vm);
+          final habitsSection = _habitsChildren(context, vm);
+
+          if (box.maxWidth < _wideBreakpoint) {
+            return _refreshable(
+              vm,
+              ListView(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                children: [...header, const SizedBox(height: 24), ...habitsSection],
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              AppDates.longDate(vm.selectedDay),
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 20),
-            _DayStrip(vm: vm),
-            const SizedBox(height: 18),
-            if (vm.syncError != null) ...[
-              SyncBanner(message: vm.syncError!),
-              const SizedBox(height: 14),
-            ],
-            for (final invite in vm.incomingInvites) ...[
-              _InviteCard(vm: vm, invite: invite),
-              const SizedBox(height: 14),
-            ],
-            _ProgressCard(vm: vm),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Your habits',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                if (habits.isNotEmpty)
-                  Text(
-                    '${vm.doneCount} / ${vm.dueCount} done',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (habits.isEmpty)
-              _EmptyState(hasAnyHabit: vm.hasAnyHabit)
-            else
-              for (final h in habits) ...[
-                Dismissible(
-                  key: ValueKey('habit-${h.id}'),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    decoration: BoxDecoration(
-                      color: AppColors.error,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(Icons.delete_outline, color: Colors.white),
-                  ),
-                  confirmDismiss: (_) => _confirmDelete(context, h),
-                  onDismissed: (_) => _delete(context, vm, h),
-                  child: HabitTile(
-                    habit: h,
-                    done: vm.isDone(h),
-                    enabled: !vm.isFuture,
-                    duoText: vm.duoInfo(h)?.text,
-                    target: vm.targetOf(h),
-                    count: vm.countOf(h),
-                    onIncrement: () => vm.increment(h),
-                    onDecrement: () => vm.decrement(h),
-                    onToggle: () => vm.toggle(h),
-                    onLongPress: () => _showHabitOptions(context, vm, h),
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-            if (habits.isNotEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Text(
-                  'Tip: swipe left to delete, tap ⋯ to edit.',
-                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 5,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 12, 24),
+                  children: header,
                 ),
               ),
-            const SizedBox(height: 14),
-            PrimaryButton(
-              label: 'Add habit',
-              leading: Icons.add,
-              onPressed: () => openAddHabit(context),
-            ),
-          ],
-        ),
+              Expanded(
+                flex: 6,
+                child: _refreshable(
+                  vm,
+                  ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 24, 24, 24),
+                    children: habitsSection,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  Widget _refreshable(HomeViewModel vm, Widget list) {
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: vm.refresh,
+      child: list,
+    );
+  }
+
+  /// Title, date, week strip, offline banner, duo invitations, progress card.
+  List<Widget> _headerChildren(HomeViewModel vm) {
+    return [
+      const Text(
+        'A little better, daily.',
+        style: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
+          color: AppColors.primary,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        AppDates.longDate(vm.selectedDay),
+        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: 20),
+      _DayStrip(vm: vm),
+      const SizedBox(height: 18),
+      if (vm.syncError != null) ...[
+        SyncBanner(message: vm.syncError!),
+        const SizedBox(height: 14),
+      ],
+      for (final invite in vm.incomingInvites) ...[
+        _InviteCard(vm: vm, invite: invite),
+        const SizedBox(height: 14),
+      ],
+      _ProgressCard(vm: vm),
+    ];
+  }
+
+  /// "Your habits" heading, the habit list (or empty state) and the add button.
+  List<Widget> _habitsChildren(BuildContext context, HomeViewModel vm) {
+    final habits = vm.dueHabits;
+    return [
+      Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Your habits',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (habits.isNotEmpty)
+            Text(
+              '${vm.doneCount} / ${vm.dueCount} done',
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      if (habits.isEmpty)
+        _EmptyState(hasAnyHabit: vm.hasAnyHabit)
+      else
+        for (final h in habits) ...[
+          Dismissible(
+            key: ValueKey('habit-${h.id}'),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: AppColors.error,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(Icons.delete_outline, color: Colors.white),
+            ),
+            confirmDismiss: (_) => _confirmDelete(context, h),
+            onDismissed: (_) => _delete(context, vm, h),
+            child: HabitTile(
+              habit: h,
+              done: vm.isDone(h),
+              enabled: !vm.isFuture,
+              duoText: vm.duoInfo(h)?.text,
+              target: vm.targetOf(h),
+              count: vm.countOf(h),
+              onIncrement: () => vm.increment(h),
+              onDecrement: () => vm.decrement(h),
+              onToggle: () => vm.toggle(h),
+              onLongPress: () => _showHabitOptions(context, vm, h),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+      if (habits.isNotEmpty)
+        const Padding(
+          padding: EdgeInsets.only(top: 2),
+          child: Text(
+            'Tip: swipe left to delete, tap ⋯ to edit.',
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          ),
+        ),
+      const SizedBox(height: 14),
+      PrimaryButton(
+        label: 'Add habit',
+        leading: Icons.add,
+        onPressed: () => openAddHabit(context),
+      ),
+    ];
   }
 
   Future<void> _showHabitOptions(BuildContext context, HomeViewModel vm, Habit habit) {

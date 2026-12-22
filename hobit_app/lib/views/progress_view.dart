@@ -10,78 +10,142 @@ class ProgressView extends StatelessWidget {
 
   final VoidCallback onBack;
 
+  /// Content width from which Progress uses two columns
+  /// (phone in landscape, tablets).
+  static const _wideBreakpoint = 640.0;
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ProgressViewModel>();
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        children: [
-          ScreenHeader(
-            title: 'Look how far.',
-            subtitle: 'Small actions add up to real progress.',
-            onBack: onBack,
-          ),
-          const SizedBox(height: 20),
-          AppCard(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth >= _wideBreakpoint;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            children: [
+              ScreenHeader(
+                title: 'Look how far.',
+                subtitle: 'Small actions add up to real progress.',
+                onBack: onBack,
+              ),
+              const SizedBox(height: 20),
+              if (wide)
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'This week',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                    Expanded(flex: 6, child: _weekCard(vm)),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        children: [
+                          _StatCard(
+                            value: vm.dayLabel(vm.currentStreak),
+                            label: 'Current streak',
+                          ),
+                          const SizedBox(height: 14),
+                          _StatCard(
+                            value: vm.dayLabel(vm.bestStreak),
+                            label: 'Best streak',
+                          ),
+                          const SizedBox(height: 14),
+                          _encouragementCard(vm),
+                        ],
                       ),
                     ),
-                    Text(
-                      vm.weekRange,
-                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                    ),
                   ],
-                ),
-                const SizedBox(height: 10),
+                )
+              else ...[
+                _weekCard(vm),
+                const SizedBox(height: 14),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    TweenAnimationBuilder<int>(
-                      tween: IntTween(begin: 0, end: vm.weekPercent),
-                      duration: const Duration(milliseconds: 600),
-                      builder: (_, v, _) => Text(
-                        '$v%',
-                        style: const TextStyle(
-                          fontSize: 38,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
+                    Expanded(
+                      child: _StatCard(
+                        value: vm.dayLabel(vm.currentStreak),
+                        label: 'Current streak',
                       ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
-                      child: Text(
-                        vm.weekCaption,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      child: _StatCard(
+                        value: vm.dayLabel(vm.bestStreak),
+                        label: 'Best streak',
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                _WeekChart(bars: vm.bars, max: vm.chartMax),
+              ],
+              ..._duoSection(vm),
+              if (!wide) ...[
+                const SizedBox(height: 14),
+                _encouragementCard(vm),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _weekCard(ProgressViewModel vm) {
+    return AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'This week',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Text(
+                  vm.weekRange,
+                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                ),
               ],
             ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: _StatCard(value: vm.dayLabel(vm.currentStreak), label: 'Current streak')),
-              const SizedBox(width: 14),
-              Expanded(child: _StatCard(value: vm.dayLabel(vm.bestStreak), label: 'Best streak')),
-            ],
-          ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                TweenAnimationBuilder<int>(
+                  tween: IntTween(begin: 0, end: vm.weekPercent),
+                  duration: const Duration(milliseconds: 600),
+                  builder: (_, v, _) => Text(
+                    '$v%',
+                    style: const TextStyle(
+                      fontSize: 38,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    vm.weekCaption,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _WeekChart(bars: vm.bars, max: vm.chartMax),
+          ],
+        ),
+      );
+  }
+
+  /// The "Duo streaks" list (empty when there are none).
+  List<Widget> _duoSection(ProgressViewModel vm) {
+    return [
           if (vm.duos.isNotEmpty) ...[
             const SizedBox(height: 22),
             const SectionLabel('Duo streaks'),
@@ -123,28 +187,28 @@ class ProgressView extends StatelessWidget {
               const SizedBox(height: 10),
             ],
           ],
-          const SizedBox(height: 14),
-          AppCard(
-            color: AppColors.sage,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  vm.encouragementTitle,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(vm.encouragementBody, style: const TextStyle(fontSize: 13)),
-              ],
+    ];
+  }
+
+  Widget _encouragementCard(ProgressViewModel vm) {
+    return AppCard(
+        color: AppColors.sage,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              vm.encouragementTitle,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
             ),
-          ),
-        ],
-      ),
-    );
+            const SizedBox(height: 6),
+            Text(vm.encouragementBody, style: const TextStyle(fontSize: 13)),
+          ],
+        ),
+      );
   }
 }
 
