@@ -13,6 +13,7 @@ import 'verify_email_view.dart';
 import 'widgets/common.dart';
 import 'widgets/hobit_avatar.dart';
 import 'widgets/motion.dart';
+import 'widgets/time_wheel.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key, required this.onBack});
@@ -148,7 +149,7 @@ class SettingsView extends StatelessWidget {
                   title: 'Default reminder time',
                   value: vm.reminderTimeLabel,
                   onTap: () async {
-                    final t = await showTimePicker(context: context, initialTime: vm.reminderTime);
+                    final t = await pickTime(context, initialTime: vm.reminderTime);
                     if (t != null) await vm.setReminderTime(t);
                   },
                 ),

@@ -13,6 +13,7 @@ import '../../models/habit.dart';
 import '../../viewmodels/add_habit_viewmodel.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/time_wheel.dart';
 import 'friend_picker.dart';
 
 /// Opens the two-step "New habit" flow (or edits [existing]).
@@ -259,7 +260,7 @@ class _StepTwo extends StatelessWidget {
   const _StepTwo({super.key});
 
   Future<void> _pickTime(BuildContext context, AddHabitViewModel vm) async {
-    final t = await showTimePicker(context: context, initialTime: vm.reminderTime);
+    final t = await pickTime(context, initialTime: vm.reminderTime);
     if (t != null) vm.setReminderTime(t);
   }
 
