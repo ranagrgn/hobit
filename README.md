@@ -183,7 +183,7 @@ These show the original design. The colours and some screens changed during deve
 | --- | --- |
 | Rana Girgin | Flutter interface, navigation, forms, calendar and statistics |
 | Leyla Gülnur Gür | Data models, local database, Firebase authentication, Firestore synchronization and iOS integration |
-| Duygu Eroğlu | Habit completion logic, notification scheduling and Android integration |
+| Duygu Eroğlu | Habit completion logic and notification scheduling |
 
 ## License
 
