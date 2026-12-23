@@ -139,7 +139,9 @@ class HomeViewModel extends ChangeNotifier {
     if (dueCount == 0) return 'Enjoy the rest, or add a new habit.';
     if (isFuture) return 'Plan ahead. You can check these off on the day.';
     if (doneCount == dueCount) return 'All done. Small steps, lasting change.';
-    if (doneCount == 0) return isToday ? 'A fresh start. Pick one to begin.' : 'Nothing checked this day.';
+    if (doneCount == 0) {
+      return isToday ? 'Did one already? Tap its button.' : 'Nothing checked this day.';
+    }
     return "You're showing up. Keep going.";
   }
 

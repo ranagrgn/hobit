@@ -10,10 +10,11 @@ import 'celebration.dart';
 import 'hobit_avatar.dart';
 import 'motion.dart';
 
-/// Habit row with a checkbox, as in "Your habits" on the Home mockup.
+/// Habit row with a "Mark done" button, as in "Your habits" on Home. Tapping
+/// anywhere else on the row does the same.
 ///
 /// Each habit has its own colour. The row fills with it as the goal gets
-/// closer; the checkbox pops with a few sparks when the habit is completed,
+/// closer; the check mark pops with a few sparks when the habit is completed,
 /// and (with [animateIn]) the row slides in softly after
 /// it has moved to the bottom of the list.
 class HabitTile extends StatefulWidget {
@@ -190,63 +191,32 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                 CustomPaint(painter: _FillPainter(value, colors.fill), child: child),
             child: Padding(
               padding: context.fit(
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                EdgeInsets.fromLTRB(14, 14, onLongPress == null ? 14 : 4, 14),
+                EdgeInsets.fromLTRB(12, 4, onLongPress == null ? 12 : 4, 4),
               ),
               child: Row(
                 children: [
-                  CustomPaint(
-                    painter: SparkPainter(_pop),
-                    child: ScaleTransition(
-                      scale: _scale,
-                      child: _counter
-                          ? Bump(
-                              value: count,
-                              child: _CountRing(count: count, target: target, colors: colors),
-                            )
-                          : AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeOut,
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: done ? colors.ink : colors.fill.withValues(alpha: 0.35),
-                                borderRadius: BorderRadius.circular(7),
-                                border: Border.all(color: colors.ink, width: 1.8),
-                              ),
-                              child: done
-                                  ? const Icon(Icons.check, size: 16, color: Colors.white)
-                                  : null,
-                            ),
-                    ),
-                  ),
-                  SizedBox(width: context.fit(14, 12)),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                habit.title,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: context.fit(15, 14),
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textPrimary,
-                                  decoration: done ? TextDecoration.lineThrough : null,
-                                  decorationColor: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _PriorityChip(priority: habit.priority),
-                          ],
+                        Text(
+                          habit.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: context.fit(15, 14),
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimary,
+                            decoration: done ? TextDecoration.lineThrough : null,
+                            decorationColor: AppColors.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 3),
                         Wrap(
-                          spacing: 8,
+                          spacing: 6,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (_counter)
                               Text(
@@ -263,6 +233,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                                 color: AppColors.textSecondary,
                               ),
                             ),
+                            _PriorityChip(priority: habit.priority),
                           ],
                         ),
                         if (duoText != null) ...[
@@ -298,9 +269,34 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                       onPressed: widget.onDecrement,
                       icon: const Icon(Icons.remove_circle_outline, color: AppColors.textSecondary),
                     ),
+                  // A future day can't be checked off, so it has no button.
+                  if (enabled) ...[
+                    const SizedBox(width: 6),
+                    CustomPaint(
+                      painter: SparkPainter(_pop),
+                      child: _CheckButton(
+                        done: done,
+                        counter: _counter,
+                        colors: colors,
+                        onPressed: _handleTap,
+                        mark: ScaleTransition(
+                          scale: _scale,
+                          child: _counter
+                              ? Bump(
+                                  value: count,
+                                  child: _CountRing(count: count, target: target, colors: colors),
+                                )
+                              : _CheckBox(done: done, colors: colors),
+                        ),
+                      ),
+                    ),
+                  ],
                   if (onLongPress != null)
                     IconButton(
                       tooltip: 'Habit options',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(width: 36, height: 44),
+                      style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                       onPressed: onLongPress,
                       icon: const Icon(Icons.more_horiz, color: AppColors.textSecondary),
                     ),
@@ -330,6 +326,94 @@ class _FillPainter extends CustomPainter {
   bool shouldRepaint(_FillPainter old) => old.value != value || old.color != color;
 }
 
+/// Says in words what a tap does: "Mark done" or "Add 1", and "Done" afterwards.
+class _CheckButton extends StatelessWidget {
+  const _CheckButton({
+    required this.done,
+    required this.counter,
+    required this.colors,
+    required this.onPressed,
+    required this.mark,
+  });
+
+  final bool done;
+  final bool counter;
+  final ColorPair colors;
+  final VoidCallback onPressed;
+
+  /// Check box or progress ring in front of the label.
+  final Widget mark;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = done
+        ? 'Done'
+        : counter
+        ? 'Add 1'
+        : 'Mark done';
+    // The row already reads out the state and what a tap does.
+    return ExcludeSemantics(
+      child: Material(
+        color: done ? Colors.transparent : AppColors.card,
+        shape: StadiumBorder(
+          side: BorderSide(color: done ? Colors.transparent : colors.ink, width: 1.4),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          splashColor: colors.fill,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: context.fit(44, 38)),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: done ? 4 : 9),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  mark,
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    // Very large text would leave no room for the title.
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: colors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CheckBox extends StatelessWidget {
+  const _CheckBox({required this.done, required this.colors});
+
+  final bool done;
+  final ColorPair colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        color: done ? colors.ink : colors.fill.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: colors.ink, width: 1.6),
+      ),
+      child: done ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
+    );
+  }
+}
+
 /// Round progress ring for counter habits; turns into a check mark at the goal.
 class _CountRing extends StatelessWidget {
   const _CountRing({required this.count, required this.target, required this.colors});
@@ -342,8 +426,8 @@ class _CountRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = count >= target;
     return SizedBox(
-      width: 26,
-      height: 26,
+      width: 22,
+      height: 22,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -352,17 +436,17 @@ class _CountRing extends StatelessWidget {
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeOut,
             builder: (_, value, _) => SizedBox(
-              width: 26,
-              height: 26,
+              width: 22,
+              height: 22,
               child: CircularProgressIndicator(
                 value: value,
-                strokeWidth: 3.2,
+                strokeWidth: 2.8,
                 color: colors.ink,
                 backgroundColor: colors.ink.withValues(alpha: 0.18),
               ),
             ),
           ),
-          if (done) Icon(Icons.check, size: 15, color: colors.ink),
+          if (done) Icon(Icons.check, size: 13, color: colors.ink),
         ],
       ),
     );
@@ -381,7 +465,7 @@ class _PriorityChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: high ? const Color(0xFFFFE8E1) : Colors.white.withValues(alpha: 0.6),
+        color: high ? const Color(0xFFFFE8E1) : AppColors.secondary,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(

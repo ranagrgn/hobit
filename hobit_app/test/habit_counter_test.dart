@@ -61,6 +61,13 @@ void main() {
     expect(toggles, 0);
   });
 
+  testWidgets('the "Add 1" button adds one', (tester) async {
+    var adds = 0;
+    await tester.pumpWidget(_app(target: 10, count: 4, onIncrement: () => adds++));
+    await tester.tap(find.text('Add 1'));
+    expect(adds, 1);
+  });
+
   testWidgets('the minus button removes one, and only shows when count > 0', (tester) async {
     var removes = 0;
     await tester.pumpWidget(_app(target: 10, count: 0, onDecrement: () => removes++));
