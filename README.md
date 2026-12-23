@@ -2,6 +2,10 @@
 
 **[Watch the hobit video on YouTube](https://youtu.be/KgtEZD_Voew)**
 
+**GitHub repository:** https://github.com/ranagrgn/hobit
+
+**Apple Watch preview (untested, separate branch):** https://github.com/ranagrgn/hobit/tree/apple-watch
+
 hobit is a mobile app for everything you want to remember, from daily habits to monthly payments and one-time reservations. It is designed for university students who want their routines and important dates in one simple list. You choose when something is due, get a reminder, check it off and watch your progress grow. You can also keep a habit together with a friend.
 
 | What you want to remember | How hobit helps |
