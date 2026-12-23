@@ -1,0 +1,26 @@
+# Standalone preview build of the watch app (used by GitHub Actions).
+name: HobitWatchPreview
+options:
+  bundleIdPrefix: com.hobit
+targets:
+  HobitWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources: [HobitWatch]
+    info:
+      path: Preview-Info.plist
+      properties:
+        CFBundleDisplayName: hobit
+        WKApplication: true
+        WKWatchOnly: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hobit.watchpreview
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "4"
+schemes:
+  HobitWatch:
+    build:
+      targets:
+        HobitWatch: all

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import WatchConnectivity
 
@@ -18,17 +19,48 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
 
   override init() {
     super.init()
+    #if DEBUG
+    if isDemo {
+      loadDemo()
+      return
+    }
+    #endif
     if WCSession.isSupported() {
       WCSession.default.delegate = self
       WCSession.default.activate()
     }
   }
 
+  /// Preview with sample habits and no iPhone (set HOBIT_DEMO=1). Debug builds only.
+  private var isDemo: Bool {
+    #if DEBUG
+    return ProcessInfo.processInfo.environment["HOBIT_DEMO"] == "1"
+    #else
+    return false
+    #endif
+  }
+
+  #if DEBUG
+  private func loadDemo() {
+    habits = [
+      WatchHabit(id: "1", title: "Drink water", done: true, priority: 2),
+      WatchHabit(id: "2", title: "Read 10 pages", done: false, priority: 1),
+      WatchHabit(id: "3", title: "Evening walk", done: false, priority: 1),
+    ]
+    hasData = true
+    // Checks off the second habit through the same code a tap uses.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
+      self.toggle(self.habits[1])
+    }
+  }
+  #endif
+
   var doneCount: Int { habits.filter { $0.done }.count }
 
   func toggle(_ habit: WatchHabit) {
     guard let index = habits.firstIndex(where: { $0.id == habit.id }) else { return }
     habits[index].done.toggle()
+    if isDemo { return }
     let payload: [String: Any] = ["id": habit.id, "done": habits[index].done]
     let session = WCSession.default
     if session.isReachable {

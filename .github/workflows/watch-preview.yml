@@ -1,0 +1,19 @@
+name: Apple Watch preview
+on:
+  push:
+    branches: [apple-watch]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: bash hobit_app/watch/preview.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saat-ekran-goruntuleri
+          path: hobit_app/watch/screenshots/
+          if-no-files-found: error
