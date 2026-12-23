@@ -1,132 +1,184 @@
-**Hobit – Habit Tracking and Reminder Mobile Application**
+# hobit: Habits, Payments and Appointments in One Place
 
-About the Project
-Hobit is a mobile application designed to help users build and maintain healthy daily routines. The application allows users to create personal habits, schedule reminders, record daily completions and monitor their progress.
-The main target audience is university students who want to organize their daily activities and maintain consistent routines through a simple and user-friendly mobile application.
+hobit is a mobile app for everything you want to remember, from daily habits to monthly payments and one-time reservations. It is designed for university students who want their routines and important dates in one simple list. You choose when something is due, get a reminder, check it off and watch your progress grow. You can also keep a habit together with a friend.
 
-Project Objectives
-The main objectives of Hobit are:
-
-* To make habit creation and management simple.
-* To help users maintain consistent daily routines.
-* To provide customizable reminders for planned habits.
-* To record daily habit completion.
-* To visualize progress through calendar and statistics features.
-* To support offline usage and cloud synchronization.
-
-Planned Features
-
-1. User Authentication
-
-* Login using email and password.
-* Google sign-in integration.
-* Password recovery.
-
-2. Habit Management
-
-* Create new habits.
-* Edit existing habits.
-* Select a starting date.
-* Configure repetition frequency (daily, weekly or one-time).
-* Archive habits.
-
-3. Daily Habit Tracking
-
-* View daily habits.
-* Mark habits as completed.
-* Store dated completion records.
-
-4. Reminders and Notifications
-
-* Set reminder times for habits.
-* Schedule local notifications.
-* Modify or cancel reminders.
-
-5. Calendar and Statistics
-
-* View completed habits on a calendar.
-* Track consecutive completion days.
-* Display weekly completion rates and progress statistics.
-
-6. Data Synchronization
-
-* Store habit records locally.
-* Support offline access.
-* Synchronize user data with Firebase Cloud Firestore when online.
-
-Screens
-The planned application includes the following main screens:
-
-* Login Screen
-* Home Screen
-* Add/Edit Habit Screen
-* Calendar Screen
-* Statistics Screen
-* Settings Screen
-
-<img width="1280" height="523" alt="image" src="https://github.com/user-attachments/assets/7c0565c6-01e2-4240-9beb-76551065d520" />
-
-The habit creation process is divided into two steps. Users first enter the habit name and starting date, then configure the repetition frequency and reminder time.
-
-Technology Stack
-The planned technologies for the project include:
-
-| Technology / Tool | Purpose |
+| What you want to remember | How hobit helps |
 | --- | --- |
-| Flutter | Cross-platform mobile application development framework |
-| Dart | Application programming language |
-| Provider & ChangeNotifier | State management and UI state change notifications |
-| Inter (Typeface) | Clean and readable primary typography family supporting visual hierarchy |
-| Firebase Authentication | User authentication (Email/password and Google Sign-In) |
-| Cloud Firestore | Cloud data storage and synchronization for online states |
-| Local Database | Offline data access and local record storage |
-| Local Notifications | Scheduled reminder notifications for habits |
+| **Daily and weekly habits** | Drink 10 glasses of water a day, or go to the gym three days a week |
+| **Monthly payments** | Get a reminder to pay your credit card bill on the 20th of every month |
+| **Reservations and appointments** | Get a reminder on the day of a dinner reservation or a doctor's appointment |
 
-Software Architecture
-Hobit follows the Model–View–ViewModel (MVVM) architectural pattern, ensuring a clear separation of concerns across its components:
+hobit reminds you about payments and reservations. It does not make payments or bookings.
 
-* **View**: Flutter screens, form components, card-based layout structures, and user interface elements. Designed with a soft green-based color palette (#2C6658 primary color, #E9F1E9 secondary color, #EDF4EE background, #FCFCFA form cards, and #F3F7F1 input fields) to ensure a unified visual hierarchy and a calm user experience.
-* **ViewModel**: Manages screen state, input validation, loading states, the two-step habit creation workflow, and user actions.
-* **Model**: Represents application entities such as User, Habit, and Completion.
-* **Repository**: Coordinates data operations between the application and local storage or cloud Firestore.
-* **Notification Service**: Manages notification permissions, scheduling, and cancellations.
-* **State Management**: Utilizes Provider and ChangeNotifier to manage and propagate UI state changes effectively.
+The app works without an internet connection and syncs with the cloud when you are back online.
 
-Data Model
-The main planned entities are:
+**Course:** MTM4681 Mobile Programming · **Team 23**
 
-* **User**: Stores user information such as UID, email and display name.
-* **Habit**: Stores habit details, repetition days, reminder time and archive status.
-* **Completion**: Stores daily habit completion records.
-* **SyncMetadata**: Tracks pending changes and synchronization information.
+## Features
 
-Project Team
+### Payments, reservations and other dates
 
-| Team Member | Main Responsibilities |
+- **Every month:** choose a day of the month for bills, rent or subscriptions. If a month is too short, the last day is used, so a payment on the 31st is not skipped.
+- **One time:** choose a single date for a reservation, an appointment or a deadline.
+- **Coming up:** see what is waiting on the Home screen, soonest first.
+- **Reminder time:** set the time of the notification with a scrolling time wheel.
+
+### Habits
+
+- **Two-step creation:** name, priority, times per day and start date first, then the schedule and reminder.
+- **Flexible schedules:** every day, weekdays or only the days you choose.
+- **Daily counter:** goals from 1 to 99 times a day, for example 10 glasses of water. Each tap adds one, and the minus button takes one back.
+- **Priorities:** low, medium or high. Important habits are listed first, and finished ones move to the bottom.
+- **Edit and delete:** swipe left or use the menu. A deleted habit can be restored with Undo.
+
+### Friends
+
+- **Friend search:** find people by name, @nickname or email address.
+- **Duo streaks:** invite a friend to share a weekly habit. The streak grows on the days you both complete it.
+- **Invite link:** share a message with friends who do not have an account yet.
+- **Avatars:** build an animated character that your duo friends can see.
+
+### Progress
+
+- **Home:** week strip, daily progress ring and a quote of the day from a web API.
+- **Calendar:** month view of fully and partly completed days.
+- **Progress:** weekly completion rate, bar chart, current streak and best streak.
+
+### Reminders
+
+- Local notifications at the time you choose for each habit, payment or date.
+- Optional weekly summary on Sundays at 8 PM.
+- Reminder settings and a test notification in Settings.
+
+### Account
+
+- Sign-up and login with email and password, or with Google.
+- Email verification, password reset and password change.
+- **Delete account:** permanently removes your account and its data from the cloud and from the phone, after asking for your password or Google account again. Friends keep their own habits, but shared streaks end.
+
+### Design and ease of use
+
+- **First-use guide:** three short steps with a practice habit. You can open it again under **Settings > How hobit works**.
+- **Dark mode:** choose System, Light or Dark in Settings.
+- Animated intro, completion animations and confetti when the day is complete.
+- Portrait and landscape layouts.
+- Animations are reduced when Reduce Motion is on in the iPhone settings.
+
+## Technology
+
+| Technology | Used for |
+| --- | --- |
+| Flutter and Dart | Application framework and language |
+| Provider and ChangeNotifier | State management |
+| SQLite (`sqflite`) | Local storage and offline use |
+| Firebase Authentication | Email/password and Google accounts |
+| Cloud Firestore | Cloud sync, friend search and duo streaks |
+| `flutter_local_notifications` | Scheduled reminders |
+| `http` and the [DummyJSON](https://dummyjson.com) API | Quote of the day |
+| `share_plus` | Sharing the invite message |
+
+## Architecture
+
+hobit follows the **Model-View-ViewModel (MVVM)** pattern.
+
+```mermaid
+flowchart TD
+    V[Views: screens and widgets] -->|user actions| VM[ViewModels: ChangeNotifier]
+    VM -->|state changes| V
+    VM --> R[Repositories]
+    VM --> Q[QuoteService: web API]
+    R --> L[(SQLite on the phone)]
+    R --> F[(Cloud Firestore)]
+    R --> N[NotificationService]
+```
+
+- **Views** show the state and pass on user actions.
+- **ViewModels** hold screen state, validation, loading and error messages.
+- **Repositories** coordinate local storage, the cloud and notifications.
+
+**Offline first:** habits and completions are saved to SQLite first and marked as waiting for sync. They are then sent to Firestore. When you log in or tap **Sync now**, cloud records are merged and the most recent change wins. Friend search and invitations need a connection.
+
+```
+hobit_app/
+├── lib/
+│   ├── core/          theme, colours, dates, statistics, password rules
+│   ├── models/        Habit, Completion, Buddy, Friend, Avatar, Quote, AppUser
+│   ├── data/
+│   │   ├── local/         SQLite database
+│   │   ├── remote/        Firestore services
+│   │   └── repositories/  auth, account deletion, habits, duo streaks, avatar, settings
+│   ├── services/      notifications, quote of the day
+│   ├── viewmodels/    screen state and logic
+│   └── views/         screens and widgets
+├── test/              unit and widget tests
+└── firestore.rules    Firestore security rules
+```
+
+## Data model
+
+| Entity | Stored in | Main contents |
+| --- | --- | --- |
+| Habit | SQLite, `users/{uid}/habits` | Title, priority, daily goal, schedule, reminder, start date |
+| Completion | SQLite, `users/{uid}/completions` | Habit, date and number of times done |
+| User | `users/{uid}` | Email, display name and avatar |
+| Public profile | `profiles/{uid}`, `nicknames/{nickname}` | Name and unique nickname, without the email address |
+| Email lookup | `userLookup/{email}` | Lets a signed-in user find a friend by email address |
+| Duo streak | `buddies/{buddyId}` | Two members, shared habit, status and daily check-ins |
+| Settings | SQLite | Reminder preferences, appearance and last sync time |
+
+The [security rules](hobit_app/firestore.rules) let each user read and change only their own habits and completions. A duo streak is open only to its two members.
+
+## Getting started
+
+hobit is developed for and tested on **iPhone** (iOS 15 or later). The repository also contains an Android project, but the current version has not been verified on Android.
+
+You need a Mac with Xcode and a Flutter version that includes Dart 3.13.5 or later.
+
+1. Clone the repository and install the packages:
+
+   ```bash
+   git clone https://github.com/ranagrgn/hobit.git
+   cd hobit/hobit_app
+   flutter pub get
+   ```
+
+2. Open `ios/Runner.xcworkspace` in Xcode. Under **Runner > Signing & Capabilities**, choose your own team. If Xcode does not accept the bundle identifier, enter a unique one. Google sign-in then works only after that identifier is registered in the Firebase project. Email login is not affected.
+
+3. Connect your iPhone and start the app:
+
+   ```bash
+   flutter run --release
+   ```
+
+The Firebase configuration is already in the repository. To use your own Firebase project, run `flutterfire configure`, turn on Email/Password and Google sign-in, create a Firestore database and publish `firestore.rules`.
+
+## Tests
+
+The tests cover schedules, streaks, counters, reminders, friend search, avatars, account screens, account deletion, dark mode, the first-use guide and layouts. Run them in the `hobit_app` folder:
+
+```bash
+flutter test
+flutter analyze
+```
+
+## Design and documents
+
+- [Wireframes and mockups in Figma](https://www.figma.com/design/kRzndoG4m3cEAJG7Kzudgz/Untitled?node-id=0-1&p=f&t=PKOoVD4r48VvKteB-0)
+- [Interactive prototype in Figma](https://www.figma.com/proto/kRzndoG4m3cEAJG7Kzudgz/Untitled?node-id=2-752&p=f&t=PKOoVD4r48VvKteB-0&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=2%3A752&show-proto-sidebar=1)
+- [Architecture and protocols](Hobit_Architecture_and_Protocols.pdf)
+- [Design justification](Design_Justification.pdf)
+- [User flow](hobit_User_Flow.pdf)
+
+These show the original design. The colours and some screens changed during development.
+
+## Team
+
+| Member | Main responsibilities |
 | --- | --- |
 | Rana Girgin | Flutter interface, navigation, forms, calendar and statistics |
 | Leyla Gülnur Gür | Data models, local database, Firebase authentication, Firestore synchronization and iOS integration |
 | Duygu Eroğlu | Habit completion logic, notification scheduling and Android integration |
 
-Development Status
-Hobit is currently in the project planning and interface design stage.
-The initial project proposal defines the application features, technical architecture, data models and development responsibilities. The interface design process includes the authentication screen, two-step habit creation process and habit tracking screen.
-Implementation and integration will follow the planned development schedule.
+## License
 
-Future Improvements
-If the core application is completed successfully, additional improvements may include:
-
-* More detailed progress insights.
-* Improved habit suggestions.
-* Additional customization options.
-* Enhanced synchronization and user experience.
-
-## Figma Design & Prototype
-
-Our wireframes, high-fidelity mockups, and interactive prototype are available in Figma.
-
-- **Wireframes & Mockups:** [View Figma Design](https://www.figma.com/design/kRzndoG4m3cEAJG7Kzudgz/Untitled?node-id=0-1&p=f&t=PKOoVD4r48VvKteB-0)
-- **Interactive Prototype:** [Open Figma Prototype](https://www.figma.com/proto/kRzndoG4m3cEAJG7Kzudgz/Untitled?node-id=2-752&p=f&t=PKOoVD4r48VvKteB-0&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=2%3A752&show-proto-sidebar=1)
-
-License
-This project is developed for academic purposes as part of the MTM4681 Mobile Programming course.
+This project was developed for academic purposes as part of the MTM4681 Mobile Programming course.
