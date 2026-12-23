@@ -1,6 +1,6 @@
 # hobit: Habits, Payments and Appointments in One Place
 
-**[Watch the hobit film on YouTube](https://youtu.be/_Vd-Bub02Vo)**
+**[Watch the hobit video on YouTube](https://youtu.be/KgtEZD_Voew)**
 
 hobit is a mobile app for everything you want to remember, from daily habits to monthly payments and one-time reservations. It is designed for university students who want their routines and important dates in one simple list. You choose when something is due, get a reminder, check it off and watch your progress grow. You can also keep a habit together with a friend.
 
