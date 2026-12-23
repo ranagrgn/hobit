@@ -8,6 +8,7 @@ import '../data/remote/buddy_service.dart';
 import '../data/repositories/avatar_repository.dart';
 import '../viewmodels/settings_viewmodel.dart';
 import 'avatar_view.dart';
+import 'delete_account_view.dart';
 import 'forgot_password_view.dart';
 import 'verify_email_view.dart';
 import 'widgets/common.dart';
@@ -261,6 +262,12 @@ class SettingsView extends StatelessWidget {
             },
             icon: const Icon(Icons.logout),
             label: const Text('Log out'),
+          ),
+          SizedBox(height: context.fit(8, 4)),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            onPressed: () => openDeleteAccount(context),
+            child: const Text('Delete account'),
           ),
           if (!context.isCompact) ...const [
             SizedBox(height: 20),

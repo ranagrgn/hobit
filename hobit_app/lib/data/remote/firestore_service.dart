@@ -17,6 +17,11 @@ class FirestoreService {
 
   final FirebaseFirestore _db;
 
+  static const _timeout = Duration(seconds: 15);
+
+  /// Firestore allows 500 changes at once.
+  static const _maxPerTransaction = 400;
+
   DocumentReference<Map<String, dynamic>> _user(String uid) =>
       _db.collection('users').doc(uid);
 
@@ -56,5 +61,39 @@ class FirestoreService {
   Future<List<Completion>> fetchCompletions(String uid) async {
     final snap = await _completions(uid).get();
     return snap.docs.map((d) => Completion.fromFirestore(uid, d.data())).toList();
+  }
+
+  /// Permanently deletes everything under users/{uid}.
+  Future<void> deleteUserData(String uid) async {
+    final docs = await Future.wait([
+      _completions(uid).get(const GetOptions(source: Source.server)),
+      _habits(uid).get(const GetOptions(source: Source.server)),
+    ]).timeout(_timeout);
+    await deleteDocuments(_db, [
+      for (final snap in docs)
+        for (final d in snap.docs) d.reference,
+      _user(uid),
+    ]);
+  }
+
+  /// Empties Firestore's own offline copy on this phone. Firestore starts again
+  /// by itself the next time it is used.
+  Future<void> clearCache() async {
+    await _db.terminate();
+    await _db.clearPersistence();
+  }
+
+  /// Deletes in transactions instead of plain writes: without a connection
+  /// those fail right away, while plain writes would wait and be carried out
+  /// later, after the user was told that nothing was deleted.
+  static Future<void> deleteDocuments(
+    FirebaseFirestore db,
+    List<DocumentReference<Map<String, dynamic>>> refs,
+  ) async {
+    for (var i = 0; i < refs.length; i += _maxPerTransaction) {
+      await db.runTransaction<void>((tx) async {
+        refs.skip(i).take(_maxPerTransaction).forEach(tx.delete);
+      }, timeout: _timeout);
+    }
   }
 }

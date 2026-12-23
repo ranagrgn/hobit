@@ -7,6 +7,7 @@ import 'core/screen_fit.dart';
 import 'data/local/local_database.dart';
 import 'data/remote/buddy_service.dart';
 import 'data/remote/firestore_service.dart';
+import 'data/repositories/account_repository.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/avatar_repository.dart';
 import 'data/repositories/buddy_repository.dart';
@@ -32,7 +33,8 @@ Future<void> main() async {
   final auth = AuthRepository();
   final remote = FirestoreService();
   final settings = SettingsRepository(localDb);
-  final buddies = BuddyRepository(BuddyService());
+  final buddyService = BuddyService();
+  final buddies = BuddyRepository(buddyService);
   final habits = HabitRepository(
     local: localDb,
     remote: remote,
@@ -43,10 +45,21 @@ Future<void> main() async {
 
   final avatars = AvatarRepository(settings: settings, remote: remote, buddies: buddies);
 
+  final account = AccountRepository(
+    auth: auth,
+    local: localDb,
+    remote: remote,
+    buddyService: buddyService,
+    habits: habits,
+    buddies: buddies,
+    avatars: avatars,
+  );
+
   runApp(
     MultiProvider(
       providers: [
         Provider.value(value: auth),
+        Provider.value(value: account),
         Provider.value(value: remote),
         Provider.value(value: settings),
         Provider.value(value: notifications),

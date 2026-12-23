@@ -58,6 +58,29 @@ class AuthRepository {
 
   Future<void> signOut() => _auth.signOut();
 
+  /// Confirms that it is really the owner. Firebase only deletes an account
+  /// shortly after a login. Google accounts leave [password] empty.
+  Future<void> confirmIdentity({String? password}) async {
+    final user = _auth.currentUser;
+    if (user == null) throw FirebaseAuthException(code: 'no-current-user');
+    if (password != null) {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: user.email!, password: password),
+      );
+      return;
+    }
+    // Without the account picker Google may answer without asking anything.
+    final provider = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
+    if (kIsWeb) {
+      await user.reauthenticateWithPopup(provider);
+    } else {
+      await user.reauthenticateWithProvider(provider);
+    }
+  }
+
+  /// Deletes the login itself. Needs [confirmIdentity] first.
+  Future<void> deleteUser() async => _auth.currentUser?.delete();
+
   AppUser? _toAppUser(User? u) => u == null
       ? null
       : AppUser(

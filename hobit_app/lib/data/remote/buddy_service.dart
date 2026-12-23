@@ -4,6 +4,7 @@ import '../../core/friend_search.dart';
 import '../../models/app_user.dart';
 import '../../models/buddy.dart';
 import '../../models/friend.dart';
+import 'firestore_service.dart';
 
 class BuddyException implements Exception {
   BuddyException(this.message);
@@ -162,6 +163,25 @@ class BuddyService {
     required bool done,
   }) =>
       _buddies.doc(buddyId).update({FieldPath(['checkins', dateKey, uid]): done});
+
+  /// Permanently deletes what makes [uid] findable (email, name, nickname) and
+  /// every duo they are in. A duo record contains the names and check-ins of
+  /// both members; the friend's own habit is stored elsewhere and stays.
+  Future<void> deleteAllFor(String uid) async {
+    const fromServer = GetOptions(source: Source.server);
+    final found = await Future.wait([
+      _db.collection('userLookup').where('uid', isEqualTo: uid).get(fromServer),
+      _buddies.where('members', arrayContains: uid).get(fromServer),
+    ]).timeout(_timeout);
+    final profile = await _profiles.doc(uid).get(fromServer).timeout(_timeout);
+    final nickname = profile.data()?['nickname'] as String?;
+    await FirestoreService.deleteDocuments(_db, [
+      for (final snap in found)
+        for (final d in snap.docs) d.reference,
+      if (nickname != null) _nicknames.doc(nickname),
+      _profiles.doc(uid),
+    ]);
+  }
 
   /// Shows [uid]'s avatar to the other member of the duo.
   Future<void> setAvatar({

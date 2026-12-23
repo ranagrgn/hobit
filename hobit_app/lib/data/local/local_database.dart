@@ -143,6 +143,13 @@ class LocalDatabase {
         whereArgs: [id, updatedAt],
       );
 
+  /// Removes every trace of [ownerId] from this phone.
+  Future<void> deleteAllFor(String ownerId) => _database.transaction((tx) async {
+        for (final table in ['habits', 'completions', 'settings']) {
+          await tx.delete(table, where: 'owner_id = ?', whereArgs: [ownerId]);
+        }
+      });
+
   // ---------- Settings (key/value per user) ----------
 
   Future<String?> getSetting(String ownerId, String key) async {

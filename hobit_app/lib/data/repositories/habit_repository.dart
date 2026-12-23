@@ -267,11 +267,13 @@ class HabitRepository extends ChangeNotifier {
     var changed = false;
     try {
       for (final h in _habits.where((h) => h.pendingSync).toList()) {
+        if (_uid != uid) return; // logged out, or the account is being deleted
         await _remote.upsertHabit(uid, h).timeout(_networkTimeout);
         await _local.setHabitSynced(h.id, h.updatedAt);
         changed = true;
       }
       for (final c in _completions.values.where((c) => c.pendingSync).toList()) {
+        if (_uid != uid) return;
         await _remote.upsertCompletion(uid, c).timeout(_networkTimeout);
         await _local.setCompletionSynced(c.id, c.updatedAt);
         changed = true;

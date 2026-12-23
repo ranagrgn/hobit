@@ -257,7 +257,8 @@ class AuthViewModel extends ChangeNotifier {
         return 'No internet connection. Check your connection and try again.';
       case 'too-many-requests':
         return 'Too many attempts. Please wait a moment and try again.';
-      case 'web-context-canceled':
+      case 'web-context-canceled': // Android
+      case 'web-context-cancelled': // iOS
       case 'canceled':
       case 'popup-closed-by-user':
         return 'Google sign-in was cancelled.';
