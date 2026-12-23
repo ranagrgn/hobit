@@ -73,7 +73,7 @@ Future<_Notifications> _tapTest(WidgetTester tester, {required bool allowed}) as
         ),
       ),
     ],
-    child: MaterialApp(home: Scaffold(body: SettingsView(onBack: () {}))),
+    child: MaterialApp(home: Scaffold(body: SettingsView(onBack: () {}, onShowGuide: () {}))),
   ));
   final row = find.text('Send a test notification');
   await tester.scrollUntilVisible(row, 100, scrollable: find.byType(Scrollable).first);

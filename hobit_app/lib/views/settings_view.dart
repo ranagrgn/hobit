@@ -18,9 +18,10 @@ import 'widgets/motion.dart';
 import 'widgets/time_wheel.dart';
 
 class SettingsView extends StatelessWidget {
-  const SettingsView({super.key, required this.onBack});
+  const SettingsView({super.key, required this.onBack, required this.onShowGuide});
 
   final VoidCallback onBack;
+  final VoidCallback onShowGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +185,20 @@ class SettingsView extends StatelessWidget {
                   },
                 ),
               ],
+            ),
+          ),
+          SizedBox(height: context.fit(24, 12)),
+          const SectionLabel('Help'),
+          AppCard(
+            padding: context.fit(
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+            ),
+            child: _TapRow(
+              title: 'How hobit works',
+              value: '',
+              icon: Icons.chevron_right,
+              onTap: onShowGuide,
             ),
           ),
           SizedBox(height: context.fit(24, 12)),

@@ -36,7 +36,8 @@ class _Db extends Fake implements LocalDatabase {
   @override
   Future<void> upsertHabit(Habit habit) async => rows[habit.id] = habit;
   @override
-  Future<String?> getSetting(String ownerId, String key) async => null;
+  Future<String?> getSetting(String ownerId, String key) async =>
+      key == 'guideSeen' ? 'true' : null;
   @override
   Future<void> setSetting(String ownerId, String key, String? value) async {}
 }

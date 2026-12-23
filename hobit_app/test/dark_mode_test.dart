@@ -25,7 +25,7 @@ import 'package:provider/provider.dart';
 
 class _Db extends Fake implements LocalDatabase {
   final rows = <String, Habit>{};
-  final settings = <String, String?>{};
+  final settings = <String, String?>{'u1/guideSeen': 'true'};
   @override
   Future<List<Habit>> habits(String ownerId) async => rows.values.toList();
   @override

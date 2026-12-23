@@ -11,6 +11,7 @@ class SettingsRepository {
   static const _weeklySummary = 'weeklySummary';
   static const _avatar = 'avatar';
   static const _lastSyncedAt = 'lastSyncedAt';
+  static const _guideSeen = 'guideSeen';
   static const _themeMode = 'themeMode';
 
   /// Owner of the settings that belong to the phone, not to an account.
@@ -42,6 +43,12 @@ class SettingsRepository {
   Future<String?> avatar(String uid) => _db.getSetting(uid, _avatar);
 
   Future<void> setAvatar(String uid, String code) => _db.setSetting(uid, _avatar, code);
+
+  /// Whether this user has finished or skipped the first-use guide.
+  Future<bool> guideSeen(String uid) async =>
+      (await _db.getSetting(uid, _guideSeen)) == 'true';
+
+  Future<void> setGuideSeen(String uid) => _db.setSetting(uid, _guideSeen, 'true');
 
   Future<DateTime?> lastSyncedAt(String uid) async {
     final v = await _db.getSetting(uid, _lastSyncedAt);

@@ -12,6 +12,7 @@ import '../viewmodels/home_viewmodel.dart';
 import '../viewmodels/progress_viewmodel.dart';
 import '../viewmodels/settings_viewmodel.dart';
 import 'calendar_view.dart';
+import 'guide_view.dart';
 import 'home_view.dart';
 import 'progress_view.dart';
 import 'settings_view.dart';
@@ -27,7 +28,37 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  final _addButton = GlobalKey();
   int _index = 0;
+
+  /// The first-use guide lies on top of Home.
+  bool _guide = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _startGuideOnce();
+  }
+
+  String? get _uid => context.read<AuthRepository>().currentUser?.uid;
+
+  Future<void> _startGuideOnce() async {
+    final uid = _uid;
+    if (uid == null) return;
+    final seen = await context.read<SettingsRepository>().guideSeen(uid);
+    if (!seen && mounted) _showGuide();
+  }
+
+  void _showGuide() => setState(() {
+    _index = 0;
+    _guide = true;
+  });
+
+  void _finishGuide() {
+    setState(() => _guide = false);
+    final uid = _uid;
+    if (uid != null) context.read<SettingsRepository>().setGuideSeen(uid);
+  }
 
   void _goHome() => setState(() => _index = 0);
 
@@ -46,10 +77,10 @@ class _MainShellState extends State<MainShell> {
     final pages = TabPages(
       index: _index,
       children: [
-        const HomeView(),
+        HomeView(addButtonKey: _addButton),
         CalendarView(onBack: _goHome),
         ProgressView(onBack: _goHome),
-        SettingsView(onBack: _goHome),
+        SettingsView(onBack: _goHome, onShowGuide: _showGuide),
       ],
     );
 
@@ -73,27 +104,37 @@ class _MainShellState extends State<MainShell> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _goHome();
         },
-        child: Scaffold(
-          body: wide
-              ? Row(
-                  children: [
-                    SafeArea(
-                      right: false,
-                      child: HobitNavRail(index: _index, onChanged: _select),
-                    ),
-                    VerticalDivider(width: 1, thickness: 1, color: context.colors.border),
-                    Expanded(
-                      // The rail already sits inside the left safe area.
-                      child: MediaQuery.removePadding(
-                        context: context,
-                        removeLeft: true,
-                        child: pages,
-                      ),
-                    ),
-                  ],
-                )
-              : pages,
-          bottomNavigationBar: wide ? null : HobitBottomNav(index: _index, onChanged: _select),
+        child: Stack(
+          children: [
+            Scaffold(
+              body: wide
+                  ? Row(
+                      children: [
+                        SafeArea(
+                          right: false,
+                          child: HobitNavRail(index: _index, onChanged: _select),
+                        ),
+                        VerticalDivider(width: 1, thickness: 1, color: context.colors.border),
+                        Expanded(
+                          // The rail already sits inside the left safe area.
+                          child: MediaQuery.removePadding(
+                            context: context,
+                            removeLeft: true,
+                            child: pages,
+                          ),
+                        ),
+                      ],
+                    )
+                  : pages,
+              bottomNavigationBar: wide ? null : HobitBottomNav(index: _index, onChanged: _select),
+            ),
+            if (_guide)
+              Positioned.fill(
+                child: BlockSemantics(
+                  child: GuideView(addButtonKey: _addButton, onFinished: _finishGuide),
+                ),
+              ),
+          ],
         ),
       ),
     );

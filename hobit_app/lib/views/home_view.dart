@@ -19,7 +19,10 @@ import 'widgets/motion.dart';
 import 'widgets/quote_line.dart';
 
 class HomeView extends StatelessWidget {
-  const HomeView({super.key});
+  const HomeView({super.key, this.addButtonKey});
+
+  /// Lets the first-use guide find the "Add habit" button.
+  final GlobalKey? addButtonKey;
 
   /// Content width from which Home uses two columns
   /// (phone in landscape, tablets): status on the left, habits on the right.
@@ -110,7 +113,7 @@ class HomeView extends StatelessWidget {
             const EdgeInsets.fromLTRB(24, 8, 24, 14),
             const EdgeInsets.fromLTRB(10, 6, 20, 10),
           ),
-          child: AddHabitButton(onPressed: () => openAddHabit(context)),
+          child: AddHabitButton(key: addButtonKey, onPressed: () => openAddHabit(context)),
         ),
       ],
     );
