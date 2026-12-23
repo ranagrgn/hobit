@@ -54,7 +54,7 @@ class ProgressView extends StatelessWidget {
                             days: vm.currentStreak,
                             dayLabel: vm.dayLabel,
                             icon: Icons.local_fire_department_rounded,
-                            colors: AppColors.peach,
+                            colors: context.colors.peach,
                             label: 'Current streak',
                           ),
                           SizedBox(height: context.fit(14, 10)),
@@ -62,7 +62,7 @@ class ProgressView extends StatelessWidget {
                             days: vm.bestStreak,
                             dayLabel: vm.dayLabel,
                             icon: Icons.emoji_events_rounded,
-                            colors: AppColors.lilac,
+                            colors: context.colors.lilac,
                             label: 'Best streak',
                           ),
                           SizedBox(height: context.fit(14, 10)),
@@ -82,7 +82,7 @@ class ProgressView extends StatelessWidget {
                         days: vm.currentStreak,
                         dayLabel: vm.dayLabel,
                         icon: Icons.local_fire_department_rounded,
-                        colors: AppColors.peach,
+                        colors: context.colors.peach,
                         label: 'Current streak',
                       ),
                     ),
@@ -92,7 +92,7 @@ class ProgressView extends StatelessWidget {
                         days: vm.bestStreak,
                         dayLabel: vm.dayLabel,
                         icon: Icons.emoji_events_rounded,
-                        colors: AppColors.lilac,
+                        colors: context.colors.lilac,
                         label: 'Best streak',
                       ),
                     ),
@@ -130,7 +130,7 @@ class ProgressView extends StatelessWidget {
               ),
               Text(
                 vm.weekRange,
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 11, color: context.colors.textSecondary),
               ),
             ],
           ),
@@ -145,7 +145,7 @@ class ProgressView extends StatelessWidget {
                   style: TextStyle(
                     fontSize: context.fit(38, 28),
                     fontWeight: FontWeight.w500,
-                    color: AppColors.primary,
+                    color: context.colors.primary,
                   ),
                 ),
               ),
@@ -153,7 +153,7 @@ class ProgressView extends StatelessWidget {
               Expanded(
                 child: Text(
                   vm.weekCaption,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
                 ),
               ),
             ],
@@ -195,17 +195,17 @@ class ProgressView extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'with ${d.friend}${d.friendToday ? ' · checked in today' : ''}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
                       ),
                     ],
                   ),
                 ),
                 Text(
                   vm.dayLabel(d.streak),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.primary,
+                    color: context.colors.primary,
                   ),
                 ),
               ],
@@ -219,7 +219,7 @@ class ProgressView extends StatelessWidget {
 
   Widget _encouragementCard(BuildContext context, ProgressViewModel vm) {
     return AppCard(
-      color: AppColors.sage,
+      color: context.colors.sage,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -228,7 +228,7 @@ class ProgressView extends StatelessWidget {
             style: TextStyle(
               fontSize: context.fit(15, 14),
               fontWeight: FontWeight.w500,
-              color: AppColors.primary,
+              color: context.colors.primary,
             ),
           ),
           const SizedBox(height: 6),
@@ -268,7 +268,7 @@ class _WeekChart extends StatelessWidget {
                       if (!b.isFuture && b.due > 0)
                         Text(
                           '${b.done}',
-                          style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 10, color: context.colors.textSecondary),
                         ),
                       const SizedBox(height: 4),
                       Stack(
@@ -279,7 +279,7 @@ class _WeekChart extends StatelessWidget {
                             width: 28,
                             height: b.due == 0 ? 3 : _height * b.due / max,
                             decoration: BoxDecoration(
-                              color: AppColors.secondary,
+                              color: context.colors.secondary,
                               borderRadius: BorderRadius.circular(9),
                             ),
                           ),
@@ -296,7 +296,7 @@ class _WeekChart extends StatelessWidget {
                               width: 28,
                               height: math.max(0, _height * v),
                               decoration: BoxDecoration(
-                                color: AppColors.colorPairs[i % AppColors.colorPairs.length].fill,
+                                color: context.colors.bars[i % context.colors.bars.length],
                                 borderRadius: BorderRadius.circular(9),
                               ),
                             ),
@@ -306,7 +306,7 @@ class _WeekChart extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         b.label,
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 11, color: context.colors.textSecondary),
                       ),
                     ],
                   ),
@@ -347,7 +347,7 @@ class _StatCard extends StatelessWidget {
           Container(
             width: context.fit(38, 32),
             height: context.fit(38, 32),
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: context.colors.card),
             child: CountUp(
               value: 1,
               duration: const Duration(milliseconds: 1000),
@@ -372,13 +372,13 @@ class _StatCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: context.fit(22, 18),
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
+                        color: context.colors.textPrimary,
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                Text(label, style: TextStyle(fontSize: 12, color: context.colors.textSecondary)),
               ],
             ),
           ),

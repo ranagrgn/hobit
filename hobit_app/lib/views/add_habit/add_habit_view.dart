@@ -88,7 +88,7 @@ class _StepIndicator extends StatelessWidget {
           style: TextStyle(
             fontSize: context.fit(12, 11),
             fontWeight: FontWeight.w500,
-            color: AppColors.primary,
+            color: context.colors.primary,
           ),
         ),
         SizedBox(height: context.fit(8, 4)),
@@ -100,7 +100,7 @@ class _StepIndicator extends StatelessWidget {
                   duration: const Duration(milliseconds: 250),
                   height: 5,
                   decoration: BoxDecoration(
-                    color: i <= step ? AppColors.primary : AppColors.secondary,
+                    color: i <= step ? context.colors.primary : context.colors.secondary,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -193,7 +193,7 @@ class _StepOneState extends State<_StepOne> {
                   children: [
                     for (final p in [HabitPriority.low, HabitPriority.medium, HabitPriority.high])
                       Expanded(
-                        child: _Segment(
+                        child: SegmentTab(
                           label: HabitPriority.label(p),
                           selected: vm.priority == p,
                           onTap: () => vm.setPriority(p),
@@ -206,9 +206,9 @@ class _StepOneState extends State<_StepOne> {
               const FieldLabel('Times per day'),
               _GoalPicker(value: vm.target, onChanged: vm.setTarget),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'More than once? For example, 10 glasses of water.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
               ),
               SizedBox(height: context.fit(20, 14)),
               const FieldLabel('Start date'),
@@ -227,7 +227,7 @@ class _StepOneState extends State<_StepOne> {
                 const SizedBox(height: 8),
                 Text(
                   'Starts ${AppDates.longDate(vm.startDate)}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
                 ),
               ],
             ],
@@ -278,7 +278,7 @@ class _StepTwo extends StatelessWidget {
   Future<void> _pickMonthDay(BuildContext context, AddHabitViewModel vm) async {
     final day = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: AppColors.card,
+      backgroundColor: context.colors.card,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (_) => _MonthDaySheet(selected: vm.monthDay),
@@ -290,7 +290,7 @@ class _StepTwo extends StatelessWidget {
     children: [
       for (final (type, label) in options)
         Expanded(
-          child: _Segment(
+          child: SegmentTab(
             label: label,
             selected: vm.scheduleType == type,
             onTap: () => vm.setScheduleType(type),
@@ -319,10 +319,10 @@ class _StepTwo extends StatelessWidget {
         fontSize: context.fit(12, 13),
         fontWeight: FontWeight.w500,
         color: vm.daysError != null
-            ? AppColors.error
+            ? context.colors.error
             : vm.days.isEmpty
-            ? AppColors.textSecondary
-            : AppColors.primary,
+            ? context.colors.textSecondary
+            : context.colors.primary,
       ),
     ),
   ];
@@ -420,16 +420,16 @@ class _StepTwo extends StatelessWidget {
                                     fontSize: context.fit(22, 18),
                                     fontWeight: FontWeight.w500,
                                     color: vm.reminderEnabled
-                                        ? AppColors.primary
-                                        : AppColors.textSecondary,
+                                        ? context.colors.primary
+                                        : context.colors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 if (vm.reminderEnabled)
-                                  const Icon(
+                                  Icon(
                                     Icons.edit_outlined,
                                     size: 16,
-                                    color: AppColors.textSecondary,
+                                    color: context.colors.textSecondary,
                                   ),
                               ],
                             ),
@@ -446,9 +446,9 @@ class _StepTwo extends StatelessWidget {
                 const FieldLabel('Do it with a friend (optional)'),
                 const FriendPicker(),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'You both check in every day to grow a shared duo streak.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
                 ),
               ],
             ],
@@ -480,7 +480,7 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary));
+      Text(text, style: TextStyle(fontSize: 12, color: context.colors.textSecondary));
 }
 
 /// Days 1 to 31; returns the tapped day.
@@ -535,7 +535,7 @@ class _DateRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.card,
+      color: context.colors.card,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -544,7 +544,7 @@ class _DateRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
             children: [
-              const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.primary),
+              Icon(Icons.calendar_today_outlined, size: 18, color: context.colors.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -552,7 +552,7 @@ class _DateRow extends StatelessWidget {
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 20, color: AppColors.textSecondary),
+              Icon(Icons.chevron_right, size: 20, color: context.colors.textSecondary),
             ],
           ),
         ),
@@ -603,10 +603,10 @@ class _GoalPicker extends StatelessWidget {
                     child: Text(
                       value == 1 ? 'Once a day' : '$value times a day',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.primary,
+                        color: context.colors.primary,
                       ),
                     ),
                   ),
@@ -665,7 +665,7 @@ class _NumberDialogState extends State<_NumberDialog> {
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         maxLength: 2,
-        decoration: InputDecoration(helperText: '1 to ${HabitProgress.maxGoal}'),
+        decoration: const InputDecoration(helperText: '1 to ${HabitProgress.maxGoal}'),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
@@ -674,49 +674,6 @@ class _NumberDialogState extends State<_NumberDialog> {
           child: const Text('OK'),
         ),
       ],
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const _Segment({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: context.fit(
-            const EdgeInsets.symmetric(vertical: 12),
-            const EdgeInsets.symmetric(vertical: 9),
-          ),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Bump(
-            value: selected,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: selected ? Colors.white : AppColors.textSecondary,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -752,14 +709,14 @@ class _DayChip extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: selected ? AppColors.primary : AppColors.secondary,
+              color: selected ? context.colors.primary : context.colors.secondary,
             ),
             child: Text(
               label,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: selected ? Colors.white : AppColors.textSecondary,
+                color: selected ? context.colors.onPrimary : context.colors.textSecondary,
               ),
             ),
           ),

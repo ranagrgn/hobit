@@ -110,17 +110,17 @@ class _Splash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            HobitLogo(size: 50),
-            SizedBox(height: 16),
+            const HobitLogo(size: 50),
+            const SizedBox(height: 16),
             SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.primary),
+              child: CircularProgressIndicator(strokeWidth: 2.4, color: context.colors.primary),
             ),
           ],
         ),

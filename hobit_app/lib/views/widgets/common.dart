@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/screen_fit.dart';
+import 'motion.dart';
 
 /// "‹ Back" link used at the top of secondary screens.
 class BackLink extends StatelessWidget {
@@ -23,11 +24,11 @@ class BackLink extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.chevron_left, size: 20, color: AppColors.primary),
+              Icon(Icons.chevron_left, size: 20, color: context.colors.primary),
               Text(
                 label,
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: TextStyle(
+                  color: context.colors.primary,
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
                 ),
@@ -71,7 +72,7 @@ class ScreenHeader extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                icon: const Icon(Icons.chevron_left, size: 26, color: AppColors.primary),
+                icon: Icon(Icons.chevron_left, size: 26, color: context.colors.primary),
               ),
             Expanded(
               child: Text(
@@ -80,7 +81,7 @@ class ScreenHeader extends StatelessWidget {
                   fontSize: context.fit(30, 22),
                   fontWeight: FontWeight.w500,
                   letterSpacing: -0.4,
-                  color: AppColors.primary,
+                  color: context.colors.primary,
                 ),
               ),
             ),
@@ -91,7 +92,7 @@ class ScreenHeader extends StatelessWidget {
           SizedBox(height: context.fit(4, 2)),
           Text(
             subtitle!,
-            style: TextStyle(fontSize: context.fit(13, 12), color: AppColors.textSecondary),
+            style: TextStyle(fontSize: context.fit(13, 12), color: context.colors.textSecondary),
           ),
         ],
       ],
@@ -100,19 +101,15 @@ class ScreenHeader extends StatelessWidget {
 }
 
 class AppCard extends StatelessWidget {
-  const AppCard({
-    super.key,
-    required this.child,
-    this.padding,
-    this.color = AppColors.card,
-    this.borderColor,
-  });
+  const AppCard({super.key, required this.child, this.padding, this.color, this.borderColor});
 
   final Widget child;
 
   /// Defaults to 16, or 12 on a compact screen.
   final EdgeInsetsGeometry? padding;
-  final Color color;
+
+  /// Defaults to the card colour.
+  final Color? color;
   final Color? borderColor;
 
   @override
@@ -121,7 +118,7 @@ class AppCard extends StatelessWidget {
       width: double.infinity,
       padding: padding ?? EdgeInsets.all(context.fit(16, 12)),
       decoration: BoxDecoration(
-        color: color,
+        color: color ?? context.colors.card,
         borderRadius: BorderRadius.circular(20),
         border: borderColor == null ? null : Border.all(color: borderColor!),
       ),
@@ -144,7 +141,7 @@ class FieldLabel extends StatelessWidget {
         style: TextStyle(
           fontSize: context.fit(13, 12),
           fontWeight: FontWeight.w500,
-          color: AppColors.textPrimary,
+          color: context.colors.textPrimary,
         ),
       ),
     );
@@ -169,7 +166,7 @@ class SectionLabel extends StatelessWidget {
           fontSize: context.fit(12, 11),
           fontWeight: FontWeight.w500,
           letterSpacing: 0.6,
-          color: AppColors.textPrimary,
+          color: context.colors.textPrimary,
         ),
       ),
     );
@@ -198,10 +195,10 @@ class PrimaryButton extends StatelessWidget {
     return ElevatedButton(
       onPressed: loading ? null : onPressed,
       child: loading
-          ? const SizedBox(
+          ? SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+              child: CircularProgressIndicator(strokeWidth: 2.4, color: context.colors.onPrimary),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
@@ -227,21 +224,62 @@ class SyncBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.secondary,
+        color: context.colors.secondary,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off_outlined, size: 18, color: AppColors.primary),
+          Icon(Icons.cloud_off_outlined, size: 18, color: context.colors.primary),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
-            ),
+            child: Text(message, style: TextStyle(fontSize: 12, color: context.colors.textPrimary)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One choice in a row of choices, e.g. Weekly / Monthly / Once.
+class SegmentTab extends StatelessWidget {
+  const SegmentTab({super.key, required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: context.fit(
+            const EdgeInsets.symmetric(vertical: 12),
+            const EdgeInsets.symmetric(vertical: 9),
+          ),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? context.colors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Bump(
+            value: selected,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: selected ? context.colors.onPrimary : context.colors.textSecondary,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

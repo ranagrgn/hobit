@@ -7,6 +7,7 @@ import '../core/screen_fit.dart';
 import '../data/remote/buddy_service.dart';
 import '../data/repositories/avatar_repository.dart';
 import '../viewmodels/settings_viewmodel.dart';
+import '../viewmodels/theme_viewmodel.dart';
 import 'avatar_view.dart';
 import 'delete_account_view.dart';
 import 'forgot_password_view.dart';
@@ -66,7 +67,7 @@ class SettingsView extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         user?.email ?? '',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
                       ),
                     ],
                   ),
@@ -88,7 +89,7 @@ class SettingsView extends StatelessWidget {
                   value: avatar == null ? 'Make yours' : 'Change',
                   onTap: () => openAvatar(context),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: context.colors.border),
                 _TapRow(
                   title: 'Nickname',
                   value: vm.nickname == null ? 'Choose one' : '@${vm.nickname}',
@@ -98,7 +99,7 @@ class SettingsView extends StatelessWidget {
                   ),
                 ),
                 if (user?.hasPassword ?? false) ...[
-                  const Divider(height: 1, color: AppColors.border),
+                  Divider(height: 1, color: context.colors.border),
                   _TapRow(
                     title: 'Email address',
                     value: vm.needsVerification ? 'Verify now' : 'Verified',
@@ -114,7 +115,7 @@ class SettingsView extends StatelessWidget {
                           }
                         : null,
                   ),
-                  const Divider(height: 1, color: AppColors.border),
+                  Divider(height: 1, color: context.colors.border),
                   _TapRow(
                     title: 'Change password',
                     value: '',
@@ -131,6 +132,9 @@ class SettingsView extends StatelessWidget {
             ),
           ),
           SizedBox(height: context.fit(24, 12)),
+          const SectionLabel('Appearance'),
+          const _ThemePicker(),
+          SizedBox(height: context.fit(24, 12)),
           const SectionLabel('Notifications'),
           AppCard(
             padding: context.fit(
@@ -145,7 +149,7 @@ class SettingsView extends StatelessWidget {
                   value: vm.dailyReminders,
                   onChanged: vm.setDailyReminders,
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: context.colors.border),
                 _TapRow(
                   title: 'Default reminder time',
                   value: vm.reminderTimeLabel,
@@ -154,14 +158,14 @@ class SettingsView extends StatelessWidget {
                     if (t != null) await vm.setReminderTime(t);
                   },
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: context.colors.border),
                 _SwitchRow(
                   title: 'Weekly summary',
                   subtitle: 'Your week, at a glance (Sundays 8 PM)',
                   value: vm.weeklySummary,
                   onChanged: vm.setWeeklySummary,
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: context.colors.border),
                 _TapRow(
                   title: 'Send a test notification',
                   value: '',
@@ -189,7 +193,7 @@ class SettingsView extends StatelessWidget {
               children: [
                 Icon(
                   vm.syncError == null ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
-                  color: AppColors.primary,
+                  color: context.colors.primary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -203,7 +207,7 @@ class SettingsView extends StatelessWidget {
                             (vm.pendingChanges == 0
                                 ? 'Everything is backed up to the cloud.'
                                 : '${vm.pendingChanges} change(s) waiting to upload.'),
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
                       ),
                     ],
                   ),
@@ -215,10 +219,10 @@ class SettingsView extends StatelessWidget {
               ],
             ),
           ),
-          if (!context.isCompact) ...const [
-            SizedBox(height: 20),
+          if (!context.isCompact) ...[
+            const SizedBox(height: 20),
             AppCard(
-              color: AppColors.sage,
+              color: context.colors.sage,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -227,11 +231,14 @@ class SettingsView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.primary,
+                      color: context.colors.primary,
                     ),
                   ),
-                  SizedBox(height: 6),
-                  Text('Your habits. Your pace. No pressure.', style: TextStyle(fontSize: 13)),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Your habits. Your pace. No pressure.',
+                    style: TextStyle(fontSize: 13),
+                  ),
                 ],
               ),
             ),
@@ -265,18 +272,49 @@ class SettingsView extends StatelessWidget {
           ),
           SizedBox(height: context.fit(8, 4)),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.colors.error),
             onPressed: () => openDeleteAccount(context),
             child: const Text('Delete account'),
           ),
-          if (!context.isCompact) ...const [
-            SizedBox(height: 20),
+          if (!context.isCompact) ...[
+            const SizedBox(height: 20),
             Text(
               'hobit / Version 1.0',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
             ),
           ],
         ]),
+      ),
+    );
+  }
+}
+
+/// Light, dark, or the same as the phone.
+class _ThemePicker extends StatelessWidget {
+  const _ThemePicker();
+
+  static const _choices = [
+    (mode: ThemeMode.system, label: 'System'),
+    (mode: ThemeMode.light, label: 'Light'),
+    (mode: ThemeMode.dark, label: 'Dark'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<ThemeViewModel>();
+    return AppCard(
+      padding: const EdgeInsets.all(6),
+      child: Row(
+        children: [
+          for (final c in _choices)
+            Expanded(
+              child: SegmentTab(
+                label: c.label,
+                selected: c.mode == vm.mode,
+                onTap: () => vm.setMode(c.mode),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -381,7 +419,7 @@ class _SwitchRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 11, color: context.colors.textSecondary),
                   ),
                 ],
               ),
@@ -417,9 +455,9 @@ class _TapRow extends StatelessWidget {
             if (value.isNotEmpty)
               Text(
                 value,
-                style: TextStyle(fontSize: context.fit(14, 13), color: AppColors.primary),
+                style: TextStyle(fontSize: context.fit(14, 13), color: context.colors.primary),
               ),
-            if (icon != null) Icon(icon, size: 20, color: AppColors.primary),
+            if (icon != null) Icon(icon, size: 20, color: context.colors.primary),
           ],
         ),
       ),

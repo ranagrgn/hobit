@@ -203,7 +203,9 @@ class _IntroViewState extends State<IntroView> with TickerProviderStateMixin {
 
     final light = t > _flood + 0.35;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: (light || exit > 0.6) ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      value: (light || exit > 0.6) && Theme.of(context).brightness == Brightness.light
+          ? SystemUiOverlayStyle.dark
+          : SystemUiOverlayStyle.light,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -213,7 +215,12 @@ class _IntroViewState extends State<IntroView> with TickerProviderStateMixin {
               fit: StackFit.expand,
               children: [
                 CustomPaint(
-                  painter: _BackdropPainter(t: t, drift: _ambient.value, ring: ringCenter),
+                  painter: _BackdropPainter(
+                    t: t,
+                    drift: _ambient.value,
+                    ring: ringCenter,
+                    colors: context.colors,
+                  ),
                 ),
                 if (t < _ringFull) ..._buildThoughts(size, ringStart, t, leaving),
                 _headline(
@@ -247,6 +254,7 @@ class _IntroViewState extends State<IntroView> with TickerProviderStateMixin {
                 appear: _part(t, _gatherStart - 0.3, _gatherStart + 0.2, Curves.easeOut),
                 settle: settle,
                 exit: exit,
+                colors: context.colors,
               ),
             ),
           ),
@@ -259,7 +267,7 @@ class _IntroViewState extends State<IntroView> with TickerProviderStateMixin {
                 child: TextButton(
                   onPressed: _leave,
                   style: TextButton.styleFrom(
-                    foregroundColor: light ? AppColors.textSecondary : Colors.white70,
+                    foregroundColor: light ? context.colors.textSecondary : Colors.white70,
                   ),
                   child: const Text('Skip'),
                 ),
@@ -359,7 +367,7 @@ class _IntroViewState extends State<IntroView> with TickerProviderStateMixin {
                         _RisingText(
                           text: wide ? 'Never forget a habit again.' : 'Never forget\na habit again.',
                           size: wide ? 32 : 38,
-                          color: AppColors.primary,
+                          color: context.colors.primary,
                           show: _Span(t, start, start + 0.9),
                         ),
                         const SizedBox(height: 14),
@@ -369,14 +377,14 @@ class _IntroViewState extends State<IntroView> with TickerProviderStateMixin {
                             offset: Offset(0, 16 * (1 - body)),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 380),
-                              child: const Text(
+                              child: Text(
                                 'Set it once. hobit reminds you, counts your progress '
                                 'and keeps your streak.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 16,
                                   height: 1.45,
-                                  color: AppColors.textSecondary,
+                                  color: context.colors.textSecondary,
                                 ),
                               ),
                             ),
@@ -533,13 +541,19 @@ class _RingHole extends CustomClipper<Path> {
 /// Light, then deep green, then light again, each growing out of the centre,
 /// with soft glows and rising dust on top.
 class _BackdropPainter extends CustomPainter {
-  const _BackdropPainter({required this.t, required this.drift, required this.ring});
+  const _BackdropPainter({
+    required this.t,
+    required this.drift,
+    required this.ring,
+    required this.colors,
+  });
 
   final double t;
 
   /// 0 to 1, repeating.
   final double drift;
   final Offset ring;
+  final HobitColors colors;
 
   static const _night = Color(0xFF16392F);
 
@@ -547,7 +561,7 @@ class _BackdropPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final full = Offset.zero & size;
     final reach = size.longestSide * 1.15;
-    canvas.drawRect(full, Paint()..color = AppColors.background);
+    canvas.drawRect(full, Paint()..color = colors.background);
 
     final night = _part(t, 0, 0.8);
     final day = _part(t, _flood, _flood + 0.95);
@@ -557,14 +571,14 @@ class _BackdropPainter extends CustomPainter {
       _glow(canvas, size, const Offset(0.85, 0.75), 0.75, const Color(0xFF2C6658), 0.8 * night, 2);
     }
     if (day > 0) {
-      canvas.drawCircle(ring, reach * day, Paint()..color = AppColors.background);
-      _glow(canvas, size, const Offset(0.15, 0.2), 0.7, AppColors.logoTrack, 0.8 * day, 1);
-      _glow(canvas, size, const Offset(0.9, 0.6), 0.6, const Color(0xFFF6E7C4), 0.55 * day, 3);
+      canvas.drawCircle(ring, reach * day, Paint()..color = colors.background);
+      _glow(canvas, size, const Offset(0.15, 0.2), 0.7, colors.logoTrack, 0.8 * day, 1);
+      _glow(canvas, size, const Offset(0.9, 0.6), 0.6, colors.glow, 0.55 * day, 3);
     }
 
     final dust = Paint();
     final random = math.Random(7);
-    final dustColor = Color.lerp(Colors.white, AppColors.primary, day)!;
+    final dustColor = Color.lerp(Colors.white, colors.primary, day)!;
     for (var i = 0; i < 34; i++) {
       final x = random.nextDouble();
       final y = random.nextDouble();
@@ -600,7 +614,7 @@ class _BackdropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BackdropPainter old) =>
-      old.t != t || old.drift != drift || old.ring != ring;
+      old.t != t || old.drift != drift || old.ring != ring || old.colors != colors;
 }
 
 class _RingPainter extends CustomPainter {
@@ -611,6 +625,7 @@ class _RingPainter extends CustomPainter {
     required this.appear,
     required this.settle,
     required this.exit,
+    required this.colors,
   });
 
   final double t;
@@ -619,6 +634,7 @@ class _RingPainter extends CustomPainter {
   final double appear;
   final double settle;
   final double exit;
+  final HobitColors colors;
 
   @override
   void paint(Canvas canvas, Size canvasSize) {
@@ -641,10 +657,10 @@ class _RingPainter extends CustomPainter {
           (1 - _part(exit, 0, 0.2)),
       tick: _part(t, _ringFull + 0.2, _ringFull + 0.55) * (1 - _part(exit, 0, 0.2)),
       opacity: appear * (1 - _part(exit, 0.7, 1)),
-      color: Color.lerp(Colors.white, AppColors.primary, _part(t, _flood, _flood + 0.3))!,
+      color: Color.lerp(Colors.white, colors.primary, _part(t, _flood, _flood + 0.3))!,
       trackColor: Color.lerp(
         const Color(0x2EFFFFFF),
-        AppColors.logoTrack,
+        colors.logoTrack,
         _part(t, _flood, _flood + 0.3),
       )!,
     );
@@ -671,5 +687,5 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.t != t || old.exit != exit || old.center != center || old.size != size;
+      old.t != t || old.exit != exit || old.center != center || old.size != size || old.colors != colors;
 }

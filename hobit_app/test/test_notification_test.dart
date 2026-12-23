@@ -10,6 +10,7 @@ import 'package:hobit/data/repositories/settings_repository.dart';
 import 'package:hobit/models/app_user.dart';
 import 'package:hobit/services/notification_service.dart';
 import 'package:hobit/viewmodels/settings_viewmodel.dart';
+import 'package:hobit/viewmodels/theme_viewmodel.dart';
 import 'package:hobit/views/settings_view.dart';
 import 'package:provider/provider.dart';
 
@@ -54,6 +55,7 @@ Future<_Notifications> _tapTest(WidgetTester tester, {required bool allowed}) as
   final notifications = _Notifications(allowed);
   await tester.pumpWidget(MultiProvider(
     providers: [
+      ChangeNotifierProvider(create: (_) => ThemeViewModel(_Settings())),
       ChangeNotifierProvider(
         create: (_) => AvatarRepository(
           settings: _Settings(),

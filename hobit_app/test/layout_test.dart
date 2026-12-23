@@ -20,6 +20,7 @@ import 'package:hobit/models/completion.dart';
 import 'package:hobit/models/habit.dart';
 import 'package:hobit/services/notification_service.dart';
 import 'package:hobit/viewmodels/add_habit_viewmodel.dart';
+import 'package:hobit/viewmodels/theme_viewmodel.dart';
 import 'package:hobit/views/add_habit/add_habit_view.dart';
 import 'package:hobit/views/calendar_view.dart';
 import 'package:hobit/views/main_shell.dart';
@@ -163,6 +164,7 @@ Future<void> _pumpShell(WidgetTester tester, {required bool compact}) async {
         Provider<NotificationService>.value(value: _Notifications()),
         ChangeNotifierProvider<HabitRepository>.value(value: repo),
         ChangeNotifierProvider<BuddyRepository>(create: (_) => _Buddies()),
+        ChangeNotifierProvider(create: (_) => ThemeViewModel(SettingsRepository(_Db()))),
         ChangeNotifierProvider(
           create: (_) => AvatarRepository(
             settings: SettingsRepository(_Db()),

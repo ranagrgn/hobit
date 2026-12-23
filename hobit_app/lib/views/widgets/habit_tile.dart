@@ -161,7 +161,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
   ) {
     final target = widget.target;
     final count = widget.count;
-    final colors = AppColors.forHabit(habit.id);
+    final colors = context.colors.forHabit(habit.id);
     final fill = done ? 1.0 : (_counter ? HabitProgress.fraction(count, target) : 0.0);
     return Semantics(
       checked: done,
@@ -174,7 +174,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
           ? 'Double tap to mark as not done'
           : 'Double tap to mark as done',
       child: Material(
-        color: AppColors.card,
+        color: context.colors.card,
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -207,9 +207,9 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                           style: TextStyle(
                             fontSize: context.fit(15, 14),
                             fontWeight: FontWeight.w500,
-                            color: AppColors.textPrimary,
+                            color: context.colors.textPrimary,
                             decoration: done ? TextDecoration.lineThrough : null,
-                            decorationColor: AppColors.textSecondary,
+                            decorationColor: context.colors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -223,14 +223,14 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                                 '$count / $target today',
                                 style: TextStyle(
                                   fontSize: context.fit(12, 11),
-                                  color: AppColors.textPrimary,
+                                  color: context.colors.textPrimary,
                                 ),
                               ),
                             Text(
                               habit.subtitle,
                               style: TextStyle(
                                 fontSize: context.fit(12, 11),
-                                color: AppColors.textSecondary,
+                                color: context.colors.textSecondary,
                               ),
                             ),
                             _PriorityChip(priority: habit.priority),
@@ -241,7 +241,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                           Row(
                             children: [
                               if (widget.duoAvatar == null)
-                                const Icon(Icons.group_outlined, size: 14, color: AppColors.primary)
+                                Icon(Icons.group_outlined, size: 14, color: context.colors.primary)
                               else
                                 HobitAvatar(
                                   avatar: widget.duoAvatar,
@@ -253,7 +253,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                               Flexible(
                                 child: Text(
                                   duoText,
-                                  style: const TextStyle(fontSize: 12, color: AppColors.primary),
+                                  style: TextStyle(fontSize: 12, color: context.colors.primary),
                                 ),
                               ),
                             ],
@@ -267,7 +267,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                       tooltip: 'Remove one',
                       visualDensity: VisualDensity.compact,
                       onPressed: widget.onDecrement,
-                      icon: const Icon(Icons.remove_circle_outline, color: AppColors.textSecondary),
+                      icon: Icon(Icons.remove_circle_outline, color: context.colors.textSecondary),
                     ),
                   // A future day can't be checked off, so it has no button.
                   if (enabled) ...[
@@ -298,7 +298,7 @@ class _HabitTileState extends State<HabitTile> with TickerProviderStateMixin {
                       constraints: const BoxConstraints.tightFor(width: 36, height: 44),
                       style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                       onPressed: onLongPress,
-                      icon: const Icon(Icons.more_horiz, color: AppColors.textSecondary),
+                      icon: Icon(Icons.more_horiz, color: context.colors.textSecondary),
                     ),
                 ],
               ),
@@ -354,7 +354,7 @@ class _CheckButton extends StatelessWidget {
     // The row already reads out the state and what a tap does.
     return ExcludeSemantics(
       child: Material(
-        color: done ? Colors.transparent : AppColors.card,
+        color: done ? Colors.transparent : context.colors.card,
         shape: StadiumBorder(
           side: BorderSide(color: done ? Colors.transparent : colors.ink, width: 1.4),
         ),
@@ -375,11 +375,7 @@ class _CheckButton extends StatelessWidget {
                     label,
                     // Very large text would leave no room for the title.
                     textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: colors.ink,
-                    ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: colors.ink),
                   ),
                 ],
               ),
@@ -409,7 +405,7 @@ class _CheckBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: colors.ink, width: 1.6),
       ),
-      child: done ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
+      child: done ? Icon(Icons.check, size: 14, color: context.colors.onPrimary) : null,
     );
   }
 }
@@ -465,7 +461,7 @@ class _PriorityChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: high ? const Color(0xFFFFE8E1) : AppColors.secondary,
+        color: high ? context.colors.urgent.fill : context.colors.secondary,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -473,10 +469,10 @@ class _PriorityChip extends StatelessWidget {
         style: TextStyle(
           fontSize: 10,
           color: high
-              ? const Color(0xFFB93A1D)
+              ? context.colors.urgent.ink
               : low
-              ? AppColors.textSecondary
-              : AppColors.primary,
+              ? context.colors.textSecondary
+              : context.colors.primary,
         ),
       ),
     );

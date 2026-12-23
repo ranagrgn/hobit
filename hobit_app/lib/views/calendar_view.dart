@@ -108,7 +108,7 @@ class _MonthSwitcher extends StatelessWidget {
         IconButton(
           tooltip: 'Previous month',
           onPressed: vm.previousMonth,
-          icon: const Icon(Icons.chevron_left, color: AppColors.primary),
+          icon: Icon(Icons.chevron_left, color: context.colors.primary),
         ),
         Expanded(
           child: Text(
@@ -120,7 +120,7 @@ class _MonthSwitcher extends StatelessWidget {
         IconButton(
           tooltip: 'Next month',
           onPressed: vm.nextMonth,
-          icon: const Icon(Icons.chevron_right, color: AppColors.primary),
+          icon: Icon(Icons.chevron_right, color: context.colors.primary),
         ),
       ],
     );
@@ -155,7 +155,7 @@ class _MonthGrid extends StatelessWidget {
             child: Text(
               d,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 11, color: context.colors.textSecondary),
             ),
           ),
       ],
@@ -213,13 +213,13 @@ class _Legends extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Wrap(
+    return Wrap(
       spacing: 20,
       runSpacing: 10,
       children: [
-        _Legend(color: AppColors.primary, label: 'Daily goal met'),
-        _Legend(color: AppColors.lime, label: 'Some done'),
-        _Legend(color: Colors.transparent, label: 'Today', outlined: true),
+        _Legend(color: context.colors.primary, label: 'Daily goal met'),
+        _Legend(color: context.colors.highlight, label: 'Some done'),
+        const _Legend(color: Colors.transparent, label: 'Today', outlined: true),
       ],
     );
   }
@@ -241,7 +241,7 @@ class _PerfectDays extends StatelessWidget {
             style: TextStyle(
               fontSize: context.fit(36, 26),
               fontWeight: FontWeight.w500,
-              color: AppColors.primary,
+              color: context.colors.primary,
             ),
           ),
         ),
@@ -249,7 +249,7 @@ class _PerfectDays extends StatelessWidget {
         Expanded(
           child: Text(
             count == 1 ? 'day with all habits complete' : 'days with all habits complete',
-            style: TextStyle(fontSize: context.fit(14, 13), color: AppColors.textSecondary),
+            style: TextStyle(fontSize: context.fit(14, 13), color: context.colors.textSecondary),
           ),
         ),
       ],
@@ -305,18 +305,18 @@ class _CalendarDay extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: complete
-                ? AppColors.primary
+                ? context.colors.primary
                 : partial
-                ? AppColors.lime
+                ? context.colors.highlight
                 : Colors.transparent,
-            border: isToday ? Border.all(color: AppColors.primary, width: 1.6) : null,
+            border: isToday ? Border.all(color: context.colors.primary, width: 1.6) : null,
           ),
           child: Text(
             '${day.day}',
             style: TextStyle(
               fontSize: 13,
               fontWeight: complete || isToday ? FontWeight.w500 : FontWeight.w400,
-              color: complete ? Colors.white : AppColors.textPrimary,
+              color: complete ? context.colors.onPrimary : context.colors.textPrimary,
             ),
           ),
         ),
@@ -343,7 +343,7 @@ class _Legend extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: color,
-            border: outlined ? Border.all(color: AppColors.primary, width: 1.5) : null,
+            border: outlined ? Border.all(color: context.colors.primary, width: 1.5) : null,
           ),
         ),
         const SizedBox(width: 6),

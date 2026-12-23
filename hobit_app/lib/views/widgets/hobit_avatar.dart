@@ -54,15 +54,15 @@ class HobitAvatar extends StatelessWidget {
     final letter = name?.trim() ?? '';
     return CircleAvatar(
       radius: size / 2,
-      backgroundColor: AppColors.secondary,
+      backgroundColor: context.colors.secondary,
       child: letter.isEmpty
-          ? Icon(Icons.add_reaction_outlined, size: size * 0.5, color: AppColors.primary)
+          ? Icon(Icons.add_reaction_outlined, size: size * 0.5, color: context.colors.primary)
           : Text(
               letter.characters.first.toUpperCase(),
               style: TextStyle(
                 fontSize: size * 0.4,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+                color: context.colors.primary,
               ),
             ),
     );

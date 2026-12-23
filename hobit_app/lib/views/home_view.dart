@@ -99,7 +99,11 @@ class HomeView extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: RefreshIndicator(color: AppColors.primary, onRefresh: vm.refresh, child: list),
+          child: RefreshIndicator(
+            color: context.colors.primary,
+            onRefresh: vm.refresh,
+            child: list,
+          ),
         ),
         Padding(
           padding: context.fit(
@@ -130,14 +134,17 @@ class HomeView extends StatelessWidget {
                       fontSize: context.fit(28, 22),
                       fontWeight: FontWeight.w500,
                       letterSpacing: -0.5,
-                      color: AppColors.primary,
+                      color: context.colors.primary,
                     ),
                   ),
                 ),
                 SizedBox(height: context.fit(4, 2)),
                 Text(
                   AppDates.longDate(vm.selectedDay),
-                  style: TextStyle(fontSize: context.fit(13, 12), color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: context.fit(13, 12),
+                    color: context.colors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -179,7 +186,7 @@ class HomeView extends StatelessWidget {
               value: vm.doneCount,
               child: Text(
                 '${vm.doneCount} / ${vm.dueCount} done',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
               ),
             ),
         ],
@@ -196,10 +203,10 @@ class HomeView extends StatelessWidget {
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
-                color: AppColors.error,
+                color: context.colors.error,
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: const Icon(Icons.delete_outline, color: Colors.white),
+              child: Icon(Icons.delete_outline, color: context.colors.onPrimary),
             ),
             confirmDismiss: (_) => _confirmDelete(context, h),
             onDismissed: (_) => _delete(context, vm, h),
@@ -222,11 +229,11 @@ class HomeView extends StatelessWidget {
           SizedBox(height: context.fit(10, 8)),
         ],
       if (habits.isNotEmpty && !context.isCompact)
-        const Padding(
-          padding: EdgeInsets.only(top: 2),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
           child: Text(
             'Tip: swipe left to delete, tap ⋯ to edit.',
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11, color: context.colors.textSecondary),
           ),
         ),
       if (vm.comingUp.isNotEmpty) ...[
@@ -243,7 +250,7 @@ class HomeView extends StatelessWidget {
   Future<void> _showHabitOptions(BuildContext context, HomeViewModel vm, Habit habit) {
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.card,
+      backgroundColor: context.colors.card,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -265,12 +272,12 @@ class HomeView extends StatelessWidget {
                   habit.repeat == HabitRepeat.once
                       ? habit.subtitle
                       : '${habit.subtitle} · since ${AppDates.shortDate(habit.startDate)}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
                 ),
               ),
               const SizedBox(height: 8),
               ListTile(
-                leading: const Icon(Icons.edit_outlined, color: AppColors.primary),
+                leading: Icon(Icons.edit_outlined, color: context.colors.primary),
                 title: const Text('Edit habit'),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -278,8 +285,8 @@ class HomeView extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.error),
-                title: const Text('Delete habit', style: TextStyle(color: AppColors.error)),
+                leading: Icon(Icons.delete_outline, color: context.colors.error),
+                title: Text('Delete habit', style: TextStyle(color: context.colors.error)),
                 subtitle: const Text('Removes it from your list and cancels its reminders'),
                 onTap: () async {
                   Navigator.pop(sheetContext);
@@ -308,7 +315,7 @@ class HomeView extends StatelessWidget {
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.colors.error),
             child: const Text('Delete'),
           ),
         ],
@@ -371,7 +378,7 @@ class _ComingUpRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.card,
+      color: context.colors.card,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -383,7 +390,7 @@ class _ComingUpRow extends StatelessWidget {
               Icon(
                 habit.repeat == HabitRepeat.monthly ? Icons.event_repeat : Icons.event,
                 size: 18,
-                color: AppColors.primary,
+                color: context.colors.primary,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -397,7 +404,7 @@ class _ComingUpRow extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 AppDates.mediumDate(date),
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
               ),
             ],
           ),
@@ -440,13 +447,13 @@ class _InviteCardState extends State<_InviteCard> {
     final name = widget.vm.inviterName(widget.invite);
     final title = widget.invite.habitTitle;
     return AppCard(
-      color: AppColors.sage,
+      color: context.colors.sage,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.group_add_outlined, color: AppColors.primary),
+              Icon(Icons.group_add_outlined, color: context.colors.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -457,9 +464,9 @@ class _InviteCardState extends State<_InviteCard> {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Check in every day to grow a shared duo streak.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
           ),
           const SizedBox(height: 12),
           Row(
@@ -542,7 +549,7 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : AppColors.textPrimary;
+    final fg = selected ? context.colors.onPrimary : context.colors.textPrimary;
     return Semantics(
       button: true,
       selected: selected,
@@ -558,9 +565,9 @@ class _DayCell extends StatelessWidget {
             duration: context.motion(const Duration(milliseconds: 220)),
             height: context.fit(64, 52),
             decoration: BoxDecoration(
-              color: selected ? AppColors.primary : AppColors.card,
+              color: selected ? context.colors.primary : context.colors.card,
               borderRadius: BorderRadius.circular(12),
-              border: isToday && !selected ? Border.all(color: AppColors.primary) : null,
+              border: isToday && !selected ? Border.all(color: context.colors.primary) : null,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -569,7 +576,9 @@ class _DayCell extends StatelessWidget {
                   AppDates.weekdayShort[day.weekday - 1],
                   style: TextStyle(
                     fontSize: 11,
-                    color: selected ? Colors.white70 : AppColors.textSecondary,
+                    color: selected
+                        ? context.colors.onPrimary.withValues(alpha: 0.7)
+                        : context.colors.textSecondary,
                   ),
                 ),
                 SizedBox(height: context.fit(4, 2)),
@@ -766,7 +775,7 @@ class _EmptyState extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.spa_outlined, size: 36, color: AppColors.primary),
+          Icon(Icons.spa_outlined, size: 36, color: context.colors.primary),
           const SizedBox(height: 10),
           Text(
             hasAnyHabit ? 'Nothing planned for this day' : 'No habits yet',
@@ -778,7 +787,7 @@ class _EmptyState extends StatelessWidget {
                 ? 'Pick another day or add a new habit.'
                 : 'Start small: add your first habit below.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
           ),
         ],
       ),

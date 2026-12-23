@@ -81,7 +81,7 @@ class _MainShellState extends State<MainShell> {
                       right: false,
                       child: HobitNavRail(index: _index, onChanged: _select),
                     ),
-                    const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+                    VerticalDivider(width: 1, thickness: 1, color: context.colors.border),
                     Expanded(
                       // The rail already sits inside the left safe area.
                       child: MediaQuery.removePadding(

@@ -106,7 +106,7 @@ class _LoginViewState extends State<LoginView> {
                       fontSize: context.fit(30, 22),
                       height: 1.25,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.primary,
+                      color: context.colors.primary,
                     ),
                   ),
                   SizedBox(height: context.fit(12, 4)),
@@ -114,7 +114,10 @@ class _LoginViewState extends State<LoginView> {
                     vm.isLogin
                         ? 'Make a little room for better habits.'
                         : 'We will send a link to confirm your email address.',
-                    style: TextStyle(fontSize: context.fit(14, 13), color: AppColors.textSecondary),
+                    style: TextStyle(
+                      fontSize: context.fit(14, 13),
+                      color: context.colors.textSecondary,
+                    ),
                   ),
                   SizedBox(height: context.fit(40, vm.isLogin ? 28 : 10)),
 
@@ -165,7 +168,7 @@ class _LoginViewState extends State<LoginView> {
                         tooltip: _obscure ? 'Show password' : 'Hide password',
                         icon: Icon(
                           _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
@@ -209,14 +212,14 @@ class _LoginViewState extends State<LoginView> {
                     onPressed: () => _submit(vm),
                   ),
                   SizedBox(height: context.fit(16, 8)),
-                  const Row(
+                  Row(
                     children: [
-                      Expanded(child: Divider(color: AppColors.border)),
+                      Expanded(child: Divider(color: context.colors.border)),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('or', style: TextStyle(color: AppColors.textSecondary)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text('or', style: TextStyle(color: context.colors.textSecondary)),
                       ),
-                      Expanded(child: Divider(color: AppColors.border)),
+                      Expanded(child: Divider(color: context.colors.border)),
                     ],
                   ),
                   SizedBox(height: context.fit(16, 8)),
@@ -238,7 +241,7 @@ class _LoginViewState extends State<LoginView> {
                     children: [
                       Text(
                         vm.isLogin ? "Don't have an account?" : 'Already have an account?',
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: context.colors.textSecondary),
                       ),
                       TextButton(
                         onPressed: vm.isLoading ? null : () => _toggleMode(vm),

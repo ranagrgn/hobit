@@ -151,11 +151,11 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: context.colors.primary,
         borderRadius: BorderRadius.circular(height / 2),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.28),
+            color: context.colors.primary.withValues(alpha: 0.28),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -172,6 +172,7 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
                 oldRing: _loop.value == 0 ? 1 : 1 - _fadeOut.value,
                 ring: math.max(_draw.value, _tick.value),
                 tick: Curves.easeInOut.transform(_tick.value),
+                color: context.colors.onPrimary,
               ),
             ),
           ),
@@ -181,7 +182,7 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
             style: TextStyle(
               fontSize: context.fit(18, 15),
               fontWeight: FontWeight.w500,
-              color: Colors.white,
+              color: context.colors.onPrimary,
             ),
           ),
         ],
@@ -190,9 +191,14 @@ class _AddHabitButtonState extends State<AddHabitButton> with TickerProviderStat
   }
 }
 
-/// A white ring with a plus that can turn into a tick.
+/// A ring with a plus that can turn into a tick.
 class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.oldRing, required this.ring, required this.tick});
+  const _RingPainter({
+    required this.oldRing,
+    required this.ring,
+    required this.tick,
+    required this.color,
+  });
 
   /// Opacity of the full ring from the last round.
   final double oldRing;
@@ -202,6 +208,7 @@ class _RingPainter extends CustomPainter {
 
   /// 0 is a plus, 1 is a tick.
   final double tick;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -213,8 +220,8 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = unit * 0.17;
     final circle = Rect.fromCircle(center: center, radius: unit * 0.9);
 
-    canvas.drawOval(circle, stroke..color = Colors.white.withValues(alpha: 0.25 + 0.75 * oldRing));
-    stroke.color = Colors.white;
+    canvas.drawOval(circle, stroke..color = color.withValues(alpha: 0.25 + 0.75 * oldRing));
+    stroke.color = color;
     if (ring > 0) {
       canvas.drawArc(circle, -math.pi / 2, 2 * math.pi * ring, false, stroke);
     }
@@ -229,5 +236,5 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.oldRing != oldRing || old.ring != ring || old.tick != tick;
+      old.oldRing != oldRing || old.ring != ring || old.tick != tick || old.color != color;
 }

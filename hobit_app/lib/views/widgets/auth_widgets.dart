@@ -41,8 +41,8 @@ class AuthPage extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: CircleAvatar(
                       radius: context.fit(30, 24),
-                      backgroundColor: AppColors.sage,
-                      child: Icon(icon, size: context.fit(28, 24), color: AppColors.primary),
+                      backgroundColor: context.colors.sage,
+                      child: Icon(icon, size: context.fit(28, 24), color: context.colors.primary),
                     ),
                   ),
                   SizedBox(height: context.fit(20, 14)),
@@ -51,7 +51,7 @@ class AuthPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: context.fit(28, 22),
                       fontWeight: FontWeight.w500,
-                      color: AppColors.primary,
+                      color: context.colors.primary,
                     ),
                   ),
                   SizedBox(height: context.fit(10, 6)),
@@ -60,7 +60,7 @@ class AuthPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: context.fit(14, 13),
                       height: 1.45,
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   SizedBox(height: context.fit(24, 16)),
@@ -102,7 +102,7 @@ class _Rule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = met ? AppColors.primary : AppColors.textSecondary;
+    final color = met ? context.colors.primary : context.colors.textSecondary;
     return Semantics(
       checked: met,
       child: Row(
@@ -131,7 +131,7 @@ class AuthMessage extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isError ? const Color(0xFFFBEAE8) : AppColors.secondary,
+          color: isError ? context.colors.errorSoft : context.colors.secondary,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
@@ -139,7 +139,7 @@ class AuthMessage extends StatelessWidget {
             Icon(
               isError ? Icons.error_outline : Icons.check_circle_outline,
               size: 18,
-              color: isError ? AppColors.error : AppColors.primary,
+              color: isError ? context.colors.error : context.colors.primary,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -147,7 +147,7 @@ class AuthMessage extends StatelessWidget {
                 text,
                 style: TextStyle(
                   fontSize: 13,
-                  color: isError ? AppColors.error : AppColors.textPrimary,
+                  color: isError ? context.colors.error : context.colors.textPrimary,
                 ),
               ),
             ),

@@ -28,7 +28,7 @@ class HobitBottomNav extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
         decoration: BoxDecoration(
-          color: AppColors.card,
+          color: context.colors.card,
           borderRadius: BorderRadius.circular(28),
           boxShadow: const [
             BoxShadow(color: Color(0x1A12312A), blurRadius: 18, offset: Offset(0, 4)),
@@ -88,7 +88,7 @@ class _NavPill extends StatelessWidget {
             height: 42,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             decoration: BoxDecoration(
-              color: AppColors.lime,
+              color: context.colors.highlight,
               borderRadius: BorderRadius.circular(21),
             ),
           ),
@@ -113,7 +113,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.textPrimary : AppColors.textSecondary;
+    final color = selected ? context.colors.textPrimary : context.colors.textSecondary;
     return Semantics(
       selected: selected,
       button: true,

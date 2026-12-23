@@ -11,6 +11,15 @@ class SettingsRepository {
   static const _weeklySummary = 'weeklySummary';
   static const _avatar = 'avatar';
   static const _lastSyncedAt = 'lastSyncedAt';
+  static const _themeMode = 'themeMode';
+
+  /// Owner of the settings that belong to the phone, not to an account.
+  static const _phone = 'phone';
+
+  /// "light", "dark" or null to follow the phone. Also used before log in.
+  Future<String?> themeMode() => _db.getSetting(_phone, _themeMode);
+
+  Future<void> setThemeMode(String? mode) => _db.setSetting(_phone, _themeMode, mode);
 
   Future<bool> dailyReminders(String uid) async =>
       (await _db.getSetting(uid, _dailyReminders)) != 'false';

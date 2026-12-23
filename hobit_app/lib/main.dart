@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_theme.dart';
@@ -17,6 +18,7 @@ import 'data/repositories/settings_repository.dart';
 import 'firebase_options.dart';
 import 'services/notification_service.dart';
 import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/theme_viewmodel.dart';
 import 'views/auth_gate.dart';
 import 'views/widgets/motion.dart';
 
@@ -55,6 +57,10 @@ Future<void> main() async {
     avatars: avatars,
   );
 
+  // Before the first frame, so the app doesn't flash in the wrong colours.
+  final theme = ThemeViewModel(settings);
+  await theme.load();
+
   runApp(
     MultiProvider(
       providers: [
@@ -66,6 +72,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: habits),
         ChangeNotifierProvider.value(value: buddies),
         ChangeNotifierProvider.value(value: avatars),
+        ChangeNotifierProvider.value(value: theme),
         ChangeNotifierProvider(create: (_) => AuthViewModel(auth)),
       ],
       child: const HobitApp(),
@@ -76,19 +83,31 @@ Future<void> main() async {
 class HobitApp extends StatelessWidget {
   const HobitApp({super.key});
 
-  static final _theme = buildAppTheme();
-  static final _compactTheme = buildAppTheme(compact: true);
+  static final _light = buildAppTheme();
+  static final _dark = buildAppTheme(dark: true);
+  static final _compactLight = buildAppTheme(compact: true);
+  static final _compactDark = buildAppTheme(compact: true, dark: true);
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'hobit',
       debugShowCheckedModeBanner: false,
-      theme: _theme,
-      builder: (context, child) =>
-          RespectReduceMotion(
-            child: context.isCompact ? Theme(data: _compactTheme, child: child!) : child!,
+      theme: _light,
+      darkTheme: _dark,
+      themeMode: context.watch<ThemeViewModel>().mode,
+      builder: (context, child) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          // Clock and battery: white on dark.
+          value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          child: RespectReduceMotion(
+            child: context.isCompact
+                ? Theme(data: dark ? _compactDark : _compactLight, child: child!)
+                : child!,
           ),
+        );
+      },
       home: const AuthGate(),
     );
   }

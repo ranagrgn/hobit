@@ -44,7 +44,7 @@ class _FriendPickerState extends State<FriendPicker> {
           trailing: IconButton(
             tooltip: 'Remove friend',
             onPressed: () => vm.pickFriend(null),
-            icon: const Icon(Icons.close, color: AppColors.textSecondary),
+            icon: Icon(Icons.close, color: context.colors.textSecondary),
           ),
         ),
       );
@@ -61,14 +61,17 @@ class _FriendPickerState extends State<FriendPicker> {
           onSubmitted: (_) => vm.searchFriend(),
           decoration: InputDecoration(
             hintText: 'Name, @nickname or email',
-            prefixIcon: const Icon(Icons.group_outlined, color: AppColors.primary),
+            prefixIcon: Icon(Icons.group_outlined, color: context.colors.primary),
             suffixIcon: vm.isSearchingFriend
-                ? const Padding(
-                    padding: EdgeInsets.all(14),
+                ? Padding(
+                    padding: const EdgeInsets.all(14),
                     child: SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: context.colors.primary,
+                      ),
                     ),
                   )
                 : null,
@@ -78,17 +81,17 @@ class _FriendPickerState extends State<FriendPicker> {
           const SizedBox(height: 8),
           Text(
             vm.friendMessage!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: AppColors.primary,
+              color: context.colors.primary,
             ),
           ),
         ],
         for (final f in vm.friendResults) ...[
           const SizedBox(height: 8),
           Material(
-            color: AppColors.card,
+            color: context.colors.card,
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
@@ -97,7 +100,7 @@ class _FriendPickerState extends State<FriendPicker> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: _FriendRow(
                   friend: f,
-                  trailing: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+                  trailing: Icon(Icons.add_circle_outline, color: context.colors.primary),
                 ),
               ),
             ),
@@ -124,10 +127,10 @@ class _FriendRow extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 17,
-          backgroundColor: AppColors.secondary,
+          backgroundColor: context.colors.secondary,
           child: Text(
             friend.name.isEmpty ? '?' : friend.name.characters.first.toUpperCase(),
-            style: const TextStyle(fontWeight: FontWeight.w500, color: AppColors.primary),
+            style: TextStyle(fontWeight: FontWeight.w500, color: context.colors.primary),
           ),
         ),
         const SizedBox(width: 12),
@@ -143,7 +146,7 @@ class _FriendRow extends StatelessWidget {
               if (friend.nickname != null)
                 Text(
                   friend.handle,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
                 ),
             ],
           ),
@@ -180,16 +183,16 @@ class _InviteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      color: AppColors.sage,
+      color: context.colors.sage,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'No hobit account found for “$query”.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: AppColors.primary,
+              color: context.colors.primary,
             ),
           ),
           const SizedBox(height: 4),

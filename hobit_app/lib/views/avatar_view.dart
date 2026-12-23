@@ -163,7 +163,7 @@ class _PartTabs extends StatelessWidget {
                   duration: const Duration(milliseconds: 200),
                   padding: EdgeInsets.symmetric(horizontal: 14, vertical: context.fit(10, 8)),
                   decoration: BoxDecoration(
-                    color: part == vm.part ? AppColors.primary : Colors.transparent,
+                    color: part == vm.part ? context.colors.primary : Colors.transparent,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -171,7 +171,7 @@ class _PartTabs extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: part == vm.part ? Colors.white : AppColors.textSecondary,
+                      color: part == vm.part ? context.colors.onPrimary : context.colors.textSecondary,
                     ),
                   ),
                 ),
@@ -206,11 +206,11 @@ class _Options extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: AppColors.card,
+                  color: context.colors.card,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     width: 2.5,
-                    color: avatar == vm.draft ? AppColors.primary : Colors.transparent,
+                    color: avatar == vm.draft ? context.colors.primary : Colors.transparent,
                   ),
                 ),
                 child: LayoutBuilder(

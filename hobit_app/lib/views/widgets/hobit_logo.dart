@@ -99,14 +99,17 @@ class HobitLogo extends StatelessWidget {
       image: true,
       child: CustomPaint(
         size: Size(size * _LogoPainter.width, size),
-        painter: const _LogoPainter(),
+        painter: _LogoPainter(color: context.colors.logo, trackColor: context.colors.logoTrack),
       ),
     );
   }
 }
 
 class _LogoPainter extends CustomPainter {
-  const _LogoPainter();
+  const _LogoPainter({required this.color, required this.trackColor});
+
+  final Color color;
+  final Color trackColor;
 
   // Paths use the font size as their unit, with y = 0 on the baseline.
   static const width = 2.4491;
@@ -191,11 +194,13 @@ class _LogoPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     HobitLogo.paint(
       canvas,
-      ringCenter: Offset(_ringX, _baseline + _ringY) * size.height,
+      ringCenter: const Offset(_ringX, _baseline + _ringY) * size.height,
       size: size.height,
+      color: color,
+      trackColor: trackColor,
     );
   }
 
   @override
-  bool shouldRepaint(_LogoPainter oldDelegate) => false;
+  bool shouldRepaint(_LogoPainter old) => old.color != color || old.trackColor != trackColor;
 }

@@ -80,7 +80,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.remove_circle_outline, size: 18, color: AppColors.error),
+                  Icon(Icons.remove_circle_outline, size: 18, color: context.colors.error),
                   const SizedBox(width: 10),
                   Expanded(child: Text(item, style: const TextStyle(fontSize: 14, height: 1.35))),
                 ],
@@ -109,9 +109,9 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
               ),
             ),
           ] else
-            const Text(
+            Text(
               'To make sure it is you, Google will ask you to choose your account once more.',
-              style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, height: 1.4, color: context.colors.textSecondary),
             ),
           if (vm.error != null) ...[
             const SizedBox(height: 12),
@@ -122,9 +122,9 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
             data: Theme.of(context).copyWith(
               elevatedButtonTheme: ElevatedButtonThemeData(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error,
-                  disabledBackgroundColor: AppColors.error.withValues(alpha: 0.45),
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.colors.error,
+                  disabledBackgroundColor: context.colors.error.withValues(alpha: 0.45),
+                  foregroundColor: context.colors.onPrimary,
                 ).merge(Theme.of(context).elevatedButtonTheme.style),
               ),
             ),
